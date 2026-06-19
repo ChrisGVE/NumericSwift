@@ -98,7 +98,7 @@ print(elbow.inertias)   // inertia per k
 
 The clustering algorithms use Euclidean distance internally. For richer
 distance metrics (cosine, Minkowski, correlation) and pairwise distance
-matrices (`cdist`, `pdist`), see <doc:Spatial>.
+matrices (`cdist`, `pdist`), see <doc:SpatialGuide>.
 
 ## Topics
 
@@ -109,26 +109,26 @@ matrices (`cdist`, `pdist`), see <doc:Spatial>.
 ### K-means
 
 - ``Cluster/kmeans(_:k:maxIterations:tolerance:nInit:initMethod:)``
-- ``Cluster/KMeansResult``
+- ``KMeansResult``
 
 ### DBSCAN
 
 - ``Cluster/dbscan(_:eps:minSamples:)``
-- ``Cluster/DBSCANResult``
+- ``DBSCANResult``
 
 ### Hierarchical Clustering
 
 - ``Cluster/hierarchicalClustering(_:linkage:nClusters:distanceThreshold:)``
-- ``Cluster/HierarchicalResult``
-- ``Cluster/LinkageMethod``
+- ``HierarchicalResult``
+- ``LinkageMethod``
 
 ### Cluster Evaluation
 
 - ``Cluster/silhouetteScore(_:labels:)``
 - ``Cluster/elbowMethod(_:maxK:)``
-- ``Cluster/ElbowResult``
+- ``ElbowResult``
 
 ### Distance Functions
 
 For richer distance metrics and pairwise matrix computation, see
-``Spatial`` and <doc:Spatial>.
+``Spatial`` and <doc:SpatialGuide>.

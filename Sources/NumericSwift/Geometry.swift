@@ -107,8 +107,8 @@ extension Vec3 {
     ///
     /// Formulas: `r = ‖self‖`, `theta = acos(z / r)`, `phi = atan2(y, x)`.
     ///
-    /// The result is consistent with ``sphericalToCart(_:_:_:)`` and
-    /// ``cartToSpherical(_:_:_:)``. At the poles (theta = 0 or π) the azimuthal
+    /// The result is consistent with ``Geometry/sphericalToCart(r:theta:phi:)`` and
+    /// ``Geometry/cartToSpherical(x:y:z:)``. At the poles (theta = 0 or π) the azimuthal
     /// angle phi is mathematically undefined; this implementation returns `phi = 0`.
     /// At the origin (r = 0) both angles are returned as 0.
     ///
@@ -670,8 +670,12 @@ public enum Geometry {
 
         /// Create a circle-fit result.
         ///
-        /// - Parameter diagnostics: Diagnostics emitted while fitting; defaults
-        ///   to empty so existing call sites remain source-compatible.
+        /// - Parameters:
+        ///   - center: Best-fit circle centre in 2D.
+        ///   - radius: Best-fit circle radius; `≥ 0`.
+        ///   - residuals: Per-point signed distances from the fitted circle (positive = outside).
+        ///   - diagnostics: Diagnostics emitted while fitting; defaults
+        ///     to empty so existing call sites remain source-compatible.
         public init(
             center: Vec2,
             radius: Double,

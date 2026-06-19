@@ -954,19 +954,19 @@ public func elbowMethod(_ data: [[Double]], maxK: Int = 10) -> ElbowResult {
     Cluster.elbowMethod(data, maxK: maxK)
 }
 
-/// - Note: Deprecated. Use ``Cluster/euclideanDistance(_:_:)`` instead.
+/// - Note: Deprecated. Use `Cluster.euclideanDistance(_:_:)` instead.
 @available(*, deprecated, message: "Use Cluster.euclideanDistance(_:_:) instead")
 public func euclideanDistance(_ p1: [Double], _ p2: [Double]) -> Double {
     Cluster.euclideanDistance(p1, p2)
 }
 
-/// - Note: Deprecated. Use ``Cluster/squaredEuclideanDistance(_:_:)`` instead.
+/// - Note: Deprecated. Use `Cluster.squaredEuclideanDistance(_:_:)` instead.
 @available(*, deprecated, message: "Use Cluster.squaredEuclideanDistance(_:_:) instead")
 public func squaredEuclideanDistance(_ p1: [Double], _ p2: [Double]) -> Double {
     Cluster.squaredEuclideanDistance(p1, p2)
 }
 
-/// - Note: Deprecated. Use ``Cluster/centroid(_:)`` instead.
+/// - Note: Deprecated. Use `Cluster.centroid(_:)` instead.
 ///
 /// Formerly public as `computeCentroid(_:)`. Renamed to `centroid(_:)` and moved to `Cluster`.
 @available(*, deprecated, message: "Use Cluster.centroid(_:) instead")
@@ -1009,7 +1009,7 @@ public func kmeansPlusPlusInit(data: [[Double]], k: Int, dim: Int) -> [[Double]]
     return centroids
 }
 
-/// - Note: Deprecated. Use ``Cluster/euclideanDistance(_:_:)`` for computing
+/// - Note: Deprecated. Use `Cluster.euclideanDistance(_:_:)` for computing
 /// pairwise distances in a loop, or the `Spatial` distance utilities.
 @available(*, deprecated, message: "Use Cluster.euclideanDistance(_:_:) in a loop, or Spatial distance utilities.")
 public func pairwiseDistances(_ data: [[Double]]) -> [[Double]] {

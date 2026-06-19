@@ -7,6 +7,104 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.1] - 2026-06-19
+
+### Documentation
+
+- Backfill the `## [0.3.0]` changelog entry (the 0.3.0 release shipped without one) documenting
+  the unified numeric pipeline, the self-aware diagnostics surface, the edge-input hardening
+  sweep, and every behaviour/API change.
+- README: add a **Behavioral & API changes (0.3.0)** section surfacing the optional/`Int?`
+  return-type changes and other non-source-compatible adjustments for upgraders.
+- DocC: add a **Self-Aware Diagnostics** topic group exposing `NumericDiagnostic` and
+  `Diagnosed` on the documentation landing page for Swift Package Index hosting.
+- DocC: resolve **all** build warnings (stale symbol links, missing parameter docs,
+  ambiguous references, and article/enum name-override warnings) — the documentation now
+  builds warning-clean for Swift Package Index hosting. The six module guide articles were
+  renamed to avoid name collisions with their enums (`Cluster.md` → `ClusterGuide.md`,
+  `Geometry.md` → `GeometryGuide.md`, `NumberTheory.md` → `NumberTheoryGuide.md`,
+  `Series.md` → `SeriesGuide.md`, `Sparse.md` → `SparseGuide.md`,
+  `Spatial.md` → `SpatialGuide.md`).
+
+No source changes — documentation-only patch over the 0.3.0 release tree.
+
+## [0.3.0] - 2026-06-19
+
+The unified numeric pipeline milestone, plus a multi-round adversarial hardening sweep across
+the whole library. Source-compatible for the common path; see **Changed** for the behavioural
+adjustments that affect edge-case and error-path callers.
+
+### Added
+
+- **Unified numeric pipeline.** A single recursive evaluator (`MathExpr.evaluateUnified`) routes
+  scalars, complex numbers, real matrices, and complex matrices through one dispatch surface.
+  - `NumericValue` — a public `Sendable` discriminated union over the four numeric kinds
+    (`.scalar`, `.complex`, `.matrix`, `.complexMatrix`) with IEEE-754-aware equality, shape
+    introspection, and a `Kind` enum.
+  - `NumericDispatch` — a public `enum` namespace exposing `applyBinary`, `applyUnary`, and
+    `applyFunction`, routing every `(op, kind)` pair in the dispatch truth table.
+  - `MathExpr.evaluateUnified(_:values:complexMode:)` — single-pass AST evaluator backing the
+    public `evaluate` / `evaluateComplex` wrappers.
+  - Two-tier matrix size cap: `LinAlg.hardMaxMatrixElementCount` (`Int32.max`, `precondition`)
+    and `LinAlg.maxEvaluatorMatrixElements` (default 4096², throwing `LinAlg.checkSoftCap`) to
+    bound allocator pressure from expression-evaluation inputs.
+  - `complexMatrix ^ scalar` — complex-matrix integer power via exponentiation-by-squaring
+    (`cinv` for negative exponents).
+  - `NumericValue`, `LinAlg.Matrix`, `LinAlg.ComplexMatrix`, and `LinAlg.LinAlgError` now declare
+    `Sendable` conformance.
+- **Self-aware diagnostics surface.** The library reports when it is used outside the envelope
+  where its accuracy holds, without turning a usable best-effort answer into a thrown error.
+  - `NumericDiagnostic` — non-fatal diagnostic enum (`outsideEnvelope`, `precisionDegraded`,
+    `nonConvergence`).
+  - `Diagnosed<T>` — wrapper carrying a best-effort value plus diagnostics and `isReliable`.
+  - Result structs (`QuadResult`, `OLSResult`, `RootScalarResult`, …) gained a
+    `diagnostics: [NumericDiagnostic]` field; bare-value APIs gained `*Diagnosed` companions
+    (`erfinvDiagnosed`, `TDistribution.ppfDiagnosed`, `LinAlg.solveDiagnosed`/`lstsqDiagnosed`,
+    the interpolation `eval*Diagnosed` family, `Series.taylorEvalDiagnosed`,
+    `KDTree.queryDiagnosed`, …).
+  - `brentq` Brent's-method root finder returning a `RootScalarResult`; `KNNResult` struct for
+    spatial nearest-neighbour queries.
+  - Public envelope-boundary constants (`LinAlg.solveConditionEnvelope`, `erfinvEnvelopeBoundary`,
+    `TDistribution.ppfTailEnvelope`, …).
+- **End-to-end self-awareness workbench** (`NumericSwiftWorkbenchKit` / `NumericSwiftWorkbench`):
+  17 domains × ~100 oracle-backed cases checked against scipy/numpy/statsmodels/sklearn/sympy/cmath
+  (1713 cases), wired into CI as a gate.
+- Performance gate: four self-relative ratio gates in `NumericSwiftBench` (unified path vs direct
+  `LinAlg`), all within threshold.
+- DocC `UnifiedPipeline` article and topic group; expanded module articles (incl. `Sparse`).
+
+### Changed
+
+- **GitHub issue #1 fixed — `evaluateComplex` complex-context promotion.** In complex mode a
+  negative-real `sqrt`/`log`/`ln` argument, and the `^` operator with a negative base and a
+  non-integer exponent, are promoted to the complex **principal** value (numpy/SciPy convention:
+  `sqrt(-1) = +i`, `log(-1) = +iπ`) instead of `NaN`. Real `evaluate` keeps the IEEE-754 NaN
+  contract. The promotion set is deliberately narrow (`pow(x,y)` as a function, `log10`/`log2`,
+  and inverse-trig still return `NaN` for negative reals).
+- **`LinAlg.svd` now returns an optional** (`(s:U:Vt:)?`), returning `nil` on decomposition
+  failure instead of trapping.
+- **`LinAlg.eig` / `LinAlg.eigvals` now return optionals** (still `throws`; return `nil` on
+  decomposition failure rather than trapping).
+- **`LinAlg.pinv`** (instance and static) **now returns `Matrix?`** instead of a non-optional,
+  returning `nil` when the underlying SVD fails.
+- **Discrete `ppf` (Bernoulli, Binomial, Poisson) now returns `Int?`**, yielding `nil` for an
+  out-of-domain `q` (`NaN`, `< 0`, `> 1`, `±inf`) rather than hitting a `precondition`. Parameter
+  validation in the distribution initializers is unchanged.
+- **`Double / Complex.zero` now returns `±inf`** (signed per C99 Annex G §G.5.1) instead of `NaN`.
+- **Spatial distance metrics return `.nan` on dimension mismatch** (euclidean, manhattan,
+  chebyshev, minkowski, cosine, correlation, mahalanobis, …) instead of trapping.
+- **Poisson `rvs()` RNG changed** to Hörmann's PTRS (transformed rejection with squeeze) for
+  `mu >= 10`; the generated stream differs from prior releases.
+
+### Fixed
+
+- Edge-input hardening sweep (~90 fixes) across the library, driven by a multi-round adversarial
+  audit: out-of-domain, non-finite (`NaN`/`±inf`), boundary, and degenerate inputs now return
+  documented sentinels (`nil` / `NaN` / diagnostics) instead of trapping or returning silently
+  wrong results. Affected areas include distributions (ppf domain guards), linear algebra
+  (decomposition/solve failure paths, size caps), spatial metrics, number theory cast boundaries,
+  and the expression evaluator.
+
 ## [0.2.1] - 2026-05-29
 
 ### Added

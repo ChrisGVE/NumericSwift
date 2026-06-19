@@ -30,7 +30,7 @@
 //  - ``CSRMatrix.transpose()``   — matrix transpose
 //  - ``Sparse.spsolve(_:_:)``    — solve A·x = b; uses Conjugate Gradient for
 //    symmetric positive-definite A, falling back to dense LU (via
-//    ``LinAlg.solve``) for general/non-SPD matrices.
+//    `LinAlg.solve`) for general/non-SPD matrices.
 //
 //  Deferred (out of scope for this MVP)
 //  -------------------------------------
@@ -186,7 +186,7 @@ public enum Sparse {
             self.values     = vals
         }
 
-        /// Construct a COO matrix from a dense ``LinAlg.Matrix``.
+        /// Construct a COO matrix from a dense ``LinAlg/Matrix``.
         ///
         /// Exact zeros in the dense matrix are excluded from the sparse
         /// representation (structural sparsity).
@@ -262,7 +262,7 @@ public enum Sparse {
                              indptr: indptr, indices: indices, data: data)
         }
 
-        /// Convert to a dense ``LinAlg.Matrix``.
+        /// Convert to a dense ``LinAlg/Matrix``.
         ///
         /// - Returns: A dense matrix equivalent to this sparse matrix.
         public func toDense() -> LinAlg.Matrix {
@@ -360,7 +360,7 @@ public enum Sparse {
             self.data    = data
         }
 
-        /// Construct a CSR matrix from a dense ``LinAlg.Matrix``.
+        /// Construct a CSR matrix from a dense ``LinAlg/Matrix``.
         ///
         /// Exact zeros are excluded (structural sparsity).
         ///
@@ -375,7 +375,7 @@ public enum Sparse {
             self.data    = csr.data
         }
 
-        /// Convert to a dense ``LinAlg.Matrix``.
+        /// Convert to a dense ``LinAlg/Matrix``.
         ///
         /// - Returns: A dense matrix equivalent to this sparse matrix.
         public func toDense() -> LinAlg.Matrix {
@@ -581,7 +581,7 @@ public enum Sparse {
     ///
     /// - **Dense LU fallback** — used for all other matrices.  The sparse
     ///   matrix is converted to dense and solved via the existing
-    ///   ``LinAlg.solve(_:_:)`` routine (LAPACK dgesv).  This is exact but
+    ///   ``LinAlg/solve(_:_:)`` routine (LAPACK dgesv).  This is exact but
     ///   O(n³); it is intended for small-to-medium systems where sparsity
     ///   benefits are secondary to correctness.
     ///   scipy reference: `scipy.sparse.linalg.spsolve` (with SuperLU).
@@ -637,7 +637,7 @@ public enum Sparse {
     /// The test is exact (not heuristic) via:
     /// 1. Symmetry check: |A[i,j] - A[j,i]| ≤ 1e-10 for all stored nonzeros.
     /// 2. Positive definiteness: convert to dense and attempt LAPACK Cholesky
-    ///    (``LinAlg.cholesky``).  A non-nil return confirms SPD.
+    ///    (`LinAlg.cholesky(_:)`).  A non-nil return confirms SPD.
     ///
     /// This matches the scipy approach where `cg` is applied to SPD systems;
     /// Cholesky failure is the definitive negative criterion.

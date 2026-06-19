@@ -122,7 +122,7 @@ extension NumericDispatch {
 
     // MARK: Core complex matmul
 
-    /// The working-set multiplier for ``complexMatmul(_:_:)`` peak admission control.
+    /// The working-set multiplier for `complexMatmul(lhs:rhs:)` peak admission control.
     ///
     /// The real-block decomposition (Cr = Ar·Br − Ai·Bi, Ci = Ar·Bi + Ai·Br)
     /// allocates four intermediate `LinAlg.Matrix` objects, each of size M×N
@@ -225,7 +225,7 @@ extension NumericDispatch {
     /// Multiply two complex matrices, always returning a `ComplexMatrix` (no 1×1
     /// scalar coercion). Used by ``evalComplexMatrixPow(cm:exponent:)`` for
     /// exponentiation-by-squaring, where the running base/accumulator must stay a
-    /// matrix. Uses the same real-block decomposition as ``complexMatmul(lhs:rhs:)``
+    /// matrix. Uses the same real-block decomposition as `complexMatmul(lhs:rhs:)`
     /// (Cr = Ar·Br − Ai·Bi, Ci = Ar·Bi + Ai·Br); callers supply square operands of
     /// the already cap-checked shape, so admission control is not repeated here.
     static func complexMatrixMultiply(

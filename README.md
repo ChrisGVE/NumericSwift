@@ -308,6 +308,27 @@ The whole surface is exercised end-to-end by the `NumericSwiftWorkbench` self-aw
 which checks 17 domains × ~100 cases against external oracles (scipy/numpy/statsmodels/sklearn/
 sympy/cmath) and fails CI if the library mis-classifies any case.
 
+## Behavioral & API changes (0.3.0)
+
+0.3.0 keeps the common call path source-compatible, but several edge-case and error-path APIs
+changed their return type or behaviour. Upgraders should review these:
+
+| API | Before | 0.3.0 |
+|-----|--------|-------|
+| `LinAlg.svd` | non-optional tuple | returns `(s:U:Vt:)?` — `nil` on decomposition failure (no longer traps) |
+| `LinAlg.eig` / `LinAlg.eigvals` | non-optional (throws) | optional **and** still `throws` — `nil` on decomposition failure |
+| `LinAlg.pinv` (instance + static) | `Matrix` | `Matrix?` — `nil` when the underlying SVD fails |
+| Discrete `ppf` (`Bernoulli`/`Binomial`/`Poisson`) | trapped via `precondition` | returns `Int?` — `nil` for out-of-domain `q` (`NaN`/`<0`/`>1`/`±inf`) |
+| `Double / Complex.zero` | `NaN` | `±inf` (signed, per C99 Annex G §G.5.1) |
+| Spatial distance metrics | trapped on dim mismatch | return `.nan` on dimension mismatch |
+| `Poisson.rvs()` | prior RNG | Hörmann PTRS for `mu >= 10` — generated stream differs |
+| `complexMatrix ^ scalar` | unimplemented | complex-matrix integer power |
+| `evaluateComplex` negative-real `sqrt`/`log`/`ln`/`^` | `NaN` | complex principal value ([issue #1](https://github.com/ChrisGVE/NumericSwift/issues/1)) |
+
+The general theme: out-of-domain, non-finite, and degenerate inputs now return documented
+sentinels (`nil` / `NaN` / diagnostics) instead of trapping. See [`CHANGELOG.md`](CHANGELOG.md)
+for the full list.
+
 ## Performance
 
 NumericSwift uses a unified numeric evaluation pipeline (`MathExpr.evaluateUnified`) that routes

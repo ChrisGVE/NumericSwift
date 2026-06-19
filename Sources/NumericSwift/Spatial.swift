@@ -267,8 +267,8 @@ extension KDTree {
   /// ``query(_:k:)`` is unchanged and remains the right call when the warning
   /// is unwanted.
   ///
-  /// See ``knnDegenerateDiagnostic`` for the precise degeneracy conditions
-  /// (empty set, `k <= 0`, `k > n`).
+  /// The precise degeneracy conditions are: empty point set, `k <= 0`, or `k > n`.
+  /// (See `knnDegenerateDiagnostic` in the implementation.)
   ///
   /// - Parameters:
   ///   - point: Query point.
