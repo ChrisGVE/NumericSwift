@@ -3,7 +3,7 @@
 //  NumericSwiftWorkbenchKit
 //
 //  The workbench runner: applies every strategy of every fixture case and
-//  produces the accuracy + self-awareness verdict (WORKBENCH.md §5/§7).
+//  produces the accuracy + self-awareness verdict.
 //
 //  This logic lives in the Kit library (not the executable) so the XCTest gate
 //  (`WorkbenchGateTests`) can import and run it — an XCTest target cannot import
@@ -146,7 +146,7 @@ public enum Workbench {
             }
 
             // ── Accuracy verdict (reported flag, in-envelope cases only) ──────
-            // The per-case `tol` is the authoritative envelope (WORKBENCH.md §5);
+            // The per-case `tol` is the authoritative envelope;
             // the domain envelope registry is only a fallback when the fixture
             // omits a tol for this strategy. Display and check use the SAME bound.
             let absError = value.map { abs($0 - wbCase.oracle.value) }

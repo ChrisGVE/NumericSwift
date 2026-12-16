@@ -609,7 +609,7 @@ public func ols(_ y: [Double], _ X: [[Double]], weights: [Double]? = nil) -> OLS
   }
 
   // Self-awareness: an ill-conditioned / multicollinear design matrix is the
-  // OLS out-of-envelope regime (WORKBENCH.md §5). The diagnostic gate uses the
+  // OLS out-of-envelope regime. The diagnostic gate uses the
   // robust SVD-based cond(X) (``designConditionNumber``) rather than the reported
   // `conditionNumber` field — the latter's sqrt(cond(X'X)) estimate collapses for
   // near-collinear designs once X'X squares the condition number past the
@@ -934,7 +934,7 @@ public func glm(
   let aic = -2.0 * llf + 2.0 * Double(k)
   let bic = -2.0 * llf + Double(k) * Darwin.log(Double(n))
 
-  // Self-awareness (WORKBENCH.md §5). Two out-of-envelope regimes for GLM:
+  // Self-awareness. Two out-of-envelope regimes for GLM:
   //   1. IRLS exhausted its iteration budget without converging — the returned
   //      coefficients are the last (non-converged) iterate.
   //   2. The design matrix is ill-conditioned / multicollinear beyond the
@@ -1551,7 +1551,7 @@ public func arima(_ y: [Double], p: Int, d: Int, q: Int, maxiter: Int = 100, tol
     maBse[j] = baseSE
   }
 
-  // Self-awareness (WORKBENCH.md §5). Two out-of-envelope regimes for ARIMA:
+  // Self-awareness. Two out-of-envelope regimes for ARIMA:
   //   1. The differenced series is too short relative to the requested order —
   //      CSS estimation needs comfortably more effective observations than free
   //      parameters. We require validCount ≥ 3·(p+q) + 1 (the conventional

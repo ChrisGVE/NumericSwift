@@ -5,7 +5,7 @@
 //  Per-domain workbench suite: Distributions (probability functions).
 //
 //  Mirrors the reference `Integration.swift` suite, but this is a
-//  SINGLE-STRATEGY-PER-FUNCTION correctness domain (WORKBENCH.md §4): each
+//  SINGLE-STRATEGY-PER-FUNCTION correctness domain: each
 //  distribution function is its own strategy id — `normal_cdf`, `t_ppf`,
 //  `chi2_pdf`, … — and the comparison scalar is that function's scalar output,
 //  checked against scipy.stats.
@@ -205,7 +205,7 @@ public func registerDistributionsStrategies(into registry: inout StrategyRegistr
 ///
 /// cdf/pdf are closed-form-ish (incomplete beta/gamma, Darwin transcendentals)
 /// and reach near-machine precision; ppf is Newton-Raphson and a touch looser.
-/// The fixture's per-case `tol` is authoritative (WORKBENCH.md §5); this
+/// The fixture's per-case `tol` is authoritative; this
 /// registry is the fallback when a case omits a tol for a strategy.
 @Sendable
 public func makeDistributionsEnvelopeRegistry() -> EnvelopeRegistry {

@@ -5,8 +5,8 @@ Computes bit-exact reference values for number-theoretic and combinatorial
 functions with sympy / Python `math` and freezes them as the JSON fixture
 `Tests/NumericSwiftTests/Fixtures/workbench/numbertheory.json`.
 
-This domain is **single-strategy-per-function correctness** (WORKBENCH.md §4,
-"Single-strategy domains"): each `NumberTheory.*` function IS a strategy id, the
+This domain is **single-strategy-per-function correctness**:
+each `NumberTheory.*` function IS a strategy id, the
 comparison scalar is that function's output for the case's integer argument(s),
 and the oracle is the matching sympy / math reference. Number theory is EXACT
 integer arithmetic, so EVERY case is in-envelope — there are ZERO

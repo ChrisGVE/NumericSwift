@@ -3,7 +3,7 @@
 
 Generates synthetic circle-fitting problems and freezes them as the JSON fixture
 `Tests/NumericSwiftTests/Fixtures/workbench/circlefit.json`. Mirrors the
-reference generator `integration.py`. Contract (WORKBENCH.md §2/§3/§5):
+reference generator `integration.py`. Contract:
 
   * ~100 cases partitioned 10 / 80 / 10 (trivial / hard / edge); the actual
     counts are printed so a thin tier is never silently shipped.

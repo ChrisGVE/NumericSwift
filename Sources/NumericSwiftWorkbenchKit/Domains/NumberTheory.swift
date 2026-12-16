@@ -4,8 +4,8 @@
 //
 //  Per-domain workbench suite: NumberTheory (number-theoretic & combinatorial).
 //
-//  This is a **single-strategy-per-function correctness** domain (WORKBENCH.md
-//  §4): each `NumberTheory.*` function IS a strategy id, the comparison scalar is
+//  This is a **single-strategy-per-function correctness** domain:
+//  each `NumberTheory.*` function IS a strategy id, the comparison scalar is
 //  that function's output for the case's integer argument(s), and the oracle is
 //  the matching sympy / math reference (Tools/workbench_oracles/numbertheory.py).
 //
@@ -180,8 +180,7 @@ public func registerNumberTheoryStrategies(into registry: inout StrategyRegistry
 /// float-valued strategies — `vonMangoldt` (a transcendental `log p`) and
 /// `divisorSigma` (built from `pow`) — get a small absolute tolerance (1e-9) to
 /// absorb benign floating-point rounding. No strategy has an out-of-envelope
-/// regime, hence no `outsideEnvelope` diagnostic is ever expected
-/// (WORKBENCH.md §5).
+/// regime, hence no `outsideEnvelope` diagnostic is ever expected.
 @Sendable
 public func makeNumberTheoryEnvelopeRegistry() -> EnvelopeRegistry {
     var reg = EnvelopeRegistry()

@@ -162,7 +162,7 @@ public struct EnvelopeRegistry: Sendable {
 /// A single **accuracy** violation: an in-envelope strategy result whose error
 /// exceeded its declared tolerance for the case tier.
 ///
-/// Per WORKBENCH.md §5/§7 an accuracy violation is a *reported flag*, not the
+/// An accuracy violation is a *reported flag*, not the
 /// hard gate — the hard gate is ``SelfAwarenessFailure``. The workbench collects
 /// accuracy violations for the report; they do not fail CI on their own.
 public struct Violation: Sendable, CustomStringConvertible {
@@ -208,7 +208,7 @@ public struct Violation: Sendable, CustomStringConvertible {
 /// ``NumericDiagnostic/outsideEnvelope(method:reason:)`` diagnostic on a case
 /// that is actually **within** the declared envelope.
 ///
-/// Per WORKBENCH.md §5, the self-awareness gate checks that the library
+/// The self-awareness gate checks that the library
 /// correctly classifies inputs: it must not warn for safe inputs (false positive)
 /// and must not fail to warn for unsafe inputs (false negative).
 ///

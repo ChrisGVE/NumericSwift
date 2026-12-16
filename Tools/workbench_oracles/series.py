@@ -4,8 +4,8 @@
 Computes bit-exact reference values with numpy / sympy and freezes them as the
 JSON fixture `Tests/NumericSwiftTests/Fixtures/workbench/series.json`.
 
-This is a **single-strategy-per-function correctness** domain (WORKBENCH.md §4,
-"Single-strategy domains") with ONE out-of-envelope strategy:
+This is a **single-strategy-per-function correctness** domain
+with ONE out-of-envelope strategy:
 
   * polyval     → numpy.polynomial.polynomial.polyval(x, coeffs)     [ascending]
   * polyder     → npp.polyval(x, npp.polyder(coeffs))                [eval'd at x]
@@ -26,7 +26,7 @@ descending). All polynomial oracles below therefore use
 are carried in the fixture under `inputs` (`coeffs`, or `p`/`q`) in ascending
 order, exactly as the Swift suite passes them to `Series.*`.
 
-The taylor strategy is the ONLY out-of-envelope source (WORKBENCH.md §5). The
+The taylor strategy is the ONLY out-of-envelope source. The
 `Series.taylor` generator for `tan` hard-codes coefficients only to index 11
 (12 terms); requesting more terms silently returns 0 for every higher index —
 including the genuinely non-zero x¹³ coefficient — so the truncated series is

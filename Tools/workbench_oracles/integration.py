@@ -4,8 +4,7 @@
 Computes bit-exact reference integrals with scipy and freezes them as the JSON
 fixture `Tests/NumericSwiftTests/Fixtures/workbench/integration.json`.
 
-This is the REFERENCE generator every other domain copies. Contract (WORKBENCH.md
-§2/§3/§5):
+This is the REFERENCE generator every other domain copies. Contract:
 
   * ~100 cases partitioned 10 / 80 / 10 (trivial / hard / edge); the actual counts
     are printed so a thin tier is never silently shipped.

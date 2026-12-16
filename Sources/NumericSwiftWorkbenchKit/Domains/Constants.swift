@@ -5,8 +5,8 @@
 //  Per-domain workbench suite: Constants (mathematical / physical constants and
 //  unit conversions).
 //
-//  This is a **single-strategy-per-constant correctness** domain (WORKBENCH.md
-//  §4, "Single-strategy domains"): each constant or conversion IS a strategy id,
+//  This is a **single-strategy-per-constant correctness** domain:
+//  each constant or conversion IS a strategy id,
 //  the comparison scalar is that constant's value (for a conversion function, the
 //  converted value of a representative input carried in `inputs.x`), and the
 //  oracle is the matching scipy.constants / CODATA-2018 / math reference
@@ -250,8 +250,8 @@ public func registerConstantsStrategies(into registry: inout StrategyRegistry) {
 /// Per-(strategy, tier) accuracy envelopes for the Constants domain.
 ///
 /// Constants are exact and conversions are exact compositions, so the registry
-/// is only a fallback: the per-case `tol` in the fixture is authoritative
-/// (WORKBENCH.md §5). The seven derived physical constants carry a documented
+/// is only a fallback: the per-case `tol` in the fixture is authoritative.
+/// The seven derived physical constants carry a documented
 /// per-case agreement tol there (FP1); everything else matches the reference to
 /// ~1e-12 relative. A uniform 1e-9 *absolute* fallback here is never the binding
 /// bound for any shipped case, but keeps the registry well-formed for strategies

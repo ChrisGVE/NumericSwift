@@ -4,7 +4,7 @@
 Computes bit-exact reference ODE solutions with scipy and freezes them as the
 JSON fixture `Tests/NumericSwiftTests/Fixtures/workbench/ode.json`.
 
-Mirrors the REFERENCE generator `integration.py` (WORKBENCH.md §2/§3/§5):
+Mirrors the REFERENCE generator `integration.py`:
 
   * ~100 cases partitioned 10 / 80 / 10 (trivial / hard / edge); the actual
     counts are printed so a thin tier is never silently shipped.
@@ -26,7 +26,7 @@ Strategy → scipy method map (kept in lockstep with `ODE.swift`):
   * bdf    → scipy.integrate.solve_ivp(method="BDF")   → NumericSwift solveIVP(.bdf)
   * odeint → scipy.integrate.solve_ivp(method="LSODA") → NumericSwift odeint(...)
 
-NumericSwift has no DOP853 method, so the `dop853` strategy from WORKBENCH.md §4
+NumericSwift has no DOP853 method, so the planned `dop853` strategy
 is deliberately omitted (FP1: no fabricated mapping to a different solver).
 
 The system `tag`s and their parameter keys MUST match the `odeSystem` resolver in

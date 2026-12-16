@@ -7,7 +7,7 @@
 //  Each fixture file lives at:
 //    Tests/NumericSwiftTests/Fixtures/workbench/<domain>.json
 //
-//  The schema mirrors WORKBENCH.md §3 exactly. Oracle numeric values are stored
+//  Oracle numeric values are stored
 //  bit-exact via a `UInt64` `bitPattern` field ("bits"), matching the convention
 //  established by `LegacySnapshot.json`. This guarantees lossless round-trips for
 //  IEEE-754 edge values (NaN, ±Inf, signed zero, subnormals).
@@ -19,7 +19,7 @@ import Foundation
 
 // MARK: - CaseTier
 
-/// Difficulty tier for a workbench fixture case (WORKBENCH.md §2).
+/// Difficulty tier for a workbench fixture case.
 public enum CaseTier: String, Codable, Sendable, Equatable {
     /// ~10% of cases. Textbook smoke cases; closed-form answers; sanity floor.
     case trivial
@@ -110,7 +110,7 @@ public struct OracleValue: Codable, Sendable, Equatable {
 ///
 /// The key is a strategy identifier (e.g. `"quad"`, `"romberg"`); the value is
 /// the maximum absolute error that strategy is declared to achieve on this case.
-/// This is the limitation envelope per WORKBENCH.md §5.
+/// This is the limitation envelope.
 public typealias PerStrategyTolerance = [String: Double]
 
 // MARK: - WorkbenchCase
@@ -172,7 +172,7 @@ public struct WorkbenchCase: Codable, Sendable {
     /// in fixture authoring.
     public let tol: PerStrategyTolerance
 
-    /// Per-strategy in-envelope flag — the self-awareness gate driver (WORKBENCH.md §5).
+    /// Per-strategy in-envelope flag — the self-awareness gate driver.
     ///
     /// For each strategy: `true` means this case lies *inside* the strategy's
     /// declared limitation envelope (the library must produce a within-`tol`

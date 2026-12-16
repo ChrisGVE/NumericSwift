@@ -4,8 +4,8 @@
 //
 //  Per-domain workbench suite: Statistics (descriptive statistics).
 //
-//  This is a **single-strategy-per-function correctness** domain (WORKBENCH.md
-//  §4): each descriptive statistic IS a strategy id, the comparison scalar is
+//  This is a **single-strategy-per-function correctness** domain:
+//  each descriptive statistic IS a strategy id, the comparison scalar is
 //  that statistic's output over the case's input array, and the oracle is the
 //  matching numpy/scipy reference (Tools/workbench_oracles/statistics.py).
 //
@@ -120,7 +120,7 @@ public func registerStatisticsStrategies(into registry: inout StrategyRegistry) 
 /// so the envelopes are uniformly tight (~1e-12) across every tier — the only
 /// deviation from a bit-exact match is benign floating-point summation order.
 /// No strategy has an out-of-envelope regime, hence no `outsideEnvelope`
-/// diagnostic is ever expected (WORKBENCH.md §5).
+/// diagnostic is ever expected.
 @Sendable
 public func makeStatisticsEnvelopeRegistry() -> EnvelopeRegistry {
     var reg = EnvelopeRegistry()

@@ -6,8 +6,8 @@ scalar (computed by Python's `eval` over the `math` module — never NumericSwif
 FP1 / FP3) as the JSON fixture
 `Tests/NumericSwiftTests/Fixtures/workbench/mathexpr.json`.
 
-This is a **single-strategy correctness** domain (WORKBENCH.md §4, "Single-strategy
-domains"): the one strategy id is `eval`, the comparison scalar is the evaluated
+This is a **single-strategy correctness** domain:
+the one strategy id is `eval`, the comparison scalar is the evaluated
 `Double`, and the oracle is the value of the EQUIVALENT Python expression with the
 SAME variable bindings. Every case is in-envelope — the expression evaluator either
 parses + evaluates an expression exactly (to within floating-point tolerance) or it

@@ -4,8 +4,7 @@
 Computes bit-exact reference values with scipy.stats and freezes them as the
 JSON fixture `Tests/NumericSwiftTests/Fixtures/workbench/distributions.json`.
 
-Copied from the REFERENCE generator `integration.py`. Contract (WORKBENCH.md
-§2/§3/§5):
+Copied from the REFERENCE generator `integration.py`. Contract:
 
   * ~100 cases partitioned 10 / 80 / 10 (trivial / hard / edge); the actual
     counts are printed so a thin tier is never silently shipped.

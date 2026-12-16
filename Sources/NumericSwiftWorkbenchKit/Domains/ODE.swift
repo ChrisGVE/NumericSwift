@@ -26,8 +26,8 @@
 //  | bdf      | `solveIVP(.bdf)`           | BDF                 |
 //  | odeint   | `odeint(...)`              | LSODA               |
 //
-//  NumericSwift has no DOP853 method, so the `dop853` strategy listed in
-//  WORKBENCH.md §4 is deliberately omitted (FP1: no fabricated mapping).
+//  NumericSwift has no DOP853 method, so the planned `dop853` strategy
+//  is deliberately omitted (FP1: no fabricated mapping).
 //
 //  ## Self-awareness
 //
