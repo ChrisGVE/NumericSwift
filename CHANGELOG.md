@@ -13,6 +13,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   returned a finite norm; order 2 did so for some positions of the NaN.
 - `LinAlg.expm` throws `LinAlgError.invalidParameter` for a NaN element, as documented, instead
   of returning a NaN matrix (#23).
+- `NDArray.norm()` (ArraySwift integration) returns the Frobenius norm of a 2-D array again, as
+  documented. In 0.3.0 it returned the spectral norm (#24).
 
 ## [0.3.1] - 2026-06-19
 
