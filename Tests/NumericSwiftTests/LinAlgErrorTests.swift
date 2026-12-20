@@ -56,6 +56,26 @@ final class LinAlgErrorTests: XCTestCase {
         }
     }
 
+    // MARK: - Non-finite input
+
+    /// `expm` rejects a non-finite element wherever it sits in the matrix.
+    func testExpmNonFiniteElementThrowsInvalidParameter() {
+        for value in [Double.nan, .infinity, -.infinity] {
+            for position in 0..<4 {
+                var data = [0.5, 0.25, -0.5, 1]
+                data[position] = value
+                let m = LinAlg.Matrix(rows: 2, cols: 2, data: data)
+                XCTAssertThrowsError(
+                    try LinAlg.expm(m), "\(value) at position \(position)"
+                ) { error in
+                    guard case E.invalidParameter = error else {
+                        return XCTFail("expected invalidParameter, got \(error)")
+                    }
+                }
+            }
+        }
+    }
+
     func testInstanceInverseRectangularThrowsNotSquare() {
         let m = LinAlg.Matrix(rows: 2, cols: 3, data: [1, 2, 3, 4, 5, 6])
         XCTAssertThrowsError(try m.inverse()) { error in

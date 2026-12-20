@@ -196,7 +196,12 @@ extension LinAlg {
     /// - Note: As of the SciPy-parity fix, the default `p = 2` returns the
     ///   spectral norm for matrices (not Frobenius). Use ``frobeniusNorm(_:)``
     ///   or any `p ∉ {1, 2, ∞}` for the Frobenius norm.
+    ///
+    /// - Returns: The norm, or NaN when any element is NaN.
     public static func norm(_ m: Matrix, _ p: Double = 2) -> Double {
+        // Any comparison with NaN is false, so the maxima taken below would drop it
+        // and return a plausible finite norm.
+        if m.data.contains(where: { $0.isNaN }) { return .nan }
         if m.cols == 1 {
             return vectorNorm(m, p)
         } else {

@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- `LinAlg.norm` returns NaN when any element is NaN. Orders 1 and ∞ ignored the NaN and
+  returned a finite norm; order 2 did so for some positions of the NaN.
+- `LinAlg.expm` throws `LinAlgError.invalidParameter` for a NaN element, as documented, instead
+  of returning a NaN matrix (#23).
+
 ## [0.3.1] - 2026-06-19
 
 ### Documentation
