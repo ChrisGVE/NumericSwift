@@ -199,12 +199,12 @@ let det  = try MathExpr.evaluateUnified(try MathExpr.parse("det(A)"), values: ["
 // det == .scalar(-2.0)
 ```
 
-### Fallback-Parser Bracket Limitation
+### No Bracket Literals
 
-The default-build pure-Swift parser has **no bracket tokenizer**. Expressions such as `[1, 2, 3]` or `[[1, 2], [3, 4]]` cannot be parsed and will throw `MathExprError.parseError` from `MathExpr.parse(_:)`.
+`MathExpr.parse(_:)` has **no bracket literals**, with or without the MathLex backend. Expressions such as `[1, 2, 3]` or `[[1, 2], [3, 4]]` throw `MathExprError.parseError`.
 
 - On the default build, matrix values enter the pipeline through the `values:` binding dictionary (as shown above).
-- Bracket-literal parsing (`[1, 2; 3, 4]`) is only available with the opt-in MathLex Rust backend (`NUMERICSWIFT_INCLUDE_MATHLEX=1`).
+- With the opt-in MathLex Rust backend (`NUMERICSWIFT_INCLUDE_MATHLEX=1`), `MathExpr.parseLatex(_:)` reads LaTeX matrix environments such as `pmatrix`.
 - **Imaginary literals are not affected** — expressions such as `2*i`, `3.5*i`, and `1 + 2*i` parse and evaluate correctly on the default build.
 
 ### Legacy Wrappers

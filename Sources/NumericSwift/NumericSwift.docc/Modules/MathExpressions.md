@@ -81,13 +81,13 @@ coercion (§4.3a).
 let ast = try MathExpr.parse("sin(x) + cos(x)")
 
 // With MathLex Rust backend (NUMERICSWIFT_INCLUDE_MATHLEX=1):
-// Full grammar including LaTeX and matrix literal syntax [1, 2; 3, 4]
+// LaTeX, including matrix environments such as pmatrix
 let ast2 = try MathExpr.parseLatex(#"\frac{x^2}{2}"#)
 ```
 
-On the default build the fallback parser has no bracket tokenizer, so `.vector` and
-`.matrix` literal AST nodes are never emitted. Matrix values are supplied via the
-`values:` dictionary instead and the evaluator handles them identically.
+`MathExpr.parse` has no bracket literals; only `parseLatex`, on the MathLex build, emits
+`.vector` and `.matrix` literal AST nodes, from LaTeX matrix environments. On the default build,
+matrix values are supplied via the `values:` dictionary instead, and the evaluator handles them identically.
 
 ## Error Surface
 

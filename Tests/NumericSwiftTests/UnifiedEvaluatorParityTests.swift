@@ -1526,7 +1526,7 @@ final class UnifiedEvaluatorParityTests: XCTestCase {
     // The default build (no NUMERICSWIFT_INCLUDE_MATHLEX) has no bracket-literal
     // tokenizer. Matrix values must flow via the `values:` dict. This suite uses
     // that path exclusively, so all tests run correctly under both build configs.
-    // The mathlex-ON build wires bracket literals through the Rust parser, but the
+    // The mathlex-ON build also reads matrices from LaTeX (parseLatex), but the
     // dispatcher path is identical. No conditional compilation needed here: the
     // evaluateUnified API is the same in both builds; only the literal-parse surface
     // changes, and we avoid bracket literals in all tests above.

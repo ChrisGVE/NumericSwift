@@ -166,8 +166,8 @@ By default, `MathExpr.parse` uses a pure-Swift tokenizer + shunting-yard
 parser. This handles the full numeric expression language, including matrix
 operations via the `values:` dictionary.
 
-For LaTeX input and richer bracket-literal syntax, build with the MathLex
-Rust crate:
+For LaTeX input, including matrix literals, build with the MathLex Rust crate
+(0.4.0 or later):
 
 ```bash
 NUMERICSWIFT_INCLUDE_MATHLEX=1 swift build
@@ -177,15 +177,17 @@ With MathLex enabled:
 
 - `MathExpr.parseLatex(_:)` accepts LaTeX math strings and returns the same
   `MathLexExpression` AST used by all evaluators.
-- Bracket-literal expressions like `[1, 2, 3]` or `[[1, 0], [0, 1]]` are
-  tokenized directly.
+- LaTeX matrix environments such as `\begin{pmatrix}1 & 2\\3 & 4\end{pmatrix}`
+  parse to matrix values.
 
 Without MathLex (`NUMERICSWIFT_INCLUDE_MATHLEX=0`, the default):
 
 - `MathExpr.parseLatex(_:)` always throws
   `MathExprError.parseError("LaTeX parsing requires the MathLex backend …")`.
-- Bracket-literal expressions throw `MathExprError.parseError`. Supply matrix
-  values via the `values:` dictionary instead.
+- Matrix values are supplied via the `values:` dictionary.
+
+Neither parser accepts bracket literals such as `[1, 2, 3]`: `MathExpr.parse`
+throws `MathExprError.parseError`.
 
 MathLex is a separate optional dependency and is never pulled in by default.
 Pure-Swift consumers (e.g. iOS/tvOS targets without a Rust toolchain in CI)
@@ -262,12 +264,12 @@ case .complexMatrix(let cm): print("complexMatrix:", cm.rows, "x", cm.cols)
 - `dot(u, v)` on two column vectors returns a `.scalar` (1×1 → scalar coercion, §4.3a).
 - `dot(u, v)` on complex column vectors is **bilinear** (Σ uᵢ·vᵢ, no conjugation).
 
-### Fallback-parser limitation
+### Bracket literals
 
-The default build has no bracket tokenizer. Expressions like `[1, 2, 3]` or `[[1, 2], [3, 4]]`
-throw `MathExprError.parseError`. Supply matrix values via the `values:` dictionary instead.
-Bracket-literal parsing is available with the MathLex Rust backend
-(`NUMERICSWIFT_INCLUDE_MATHLEX=1`).
+`MathExpr.parse` has no bracket literals, with or without MathLex. Expressions like `[1, 2, 3]`
+or `[[1, 2], [3, 4]]` throw `MathExprError.parseError`. Supply matrix values via the `values:` dictionary instead.
+With the MathLex Rust backend (`NUMERICSWIFT_INCLUDE_MATHLEX=1`), `MathExpr.parseLatex` reads
+LaTeX matrix environments such as `pmatrix`.
 
 ### Complex-context promotion
 
