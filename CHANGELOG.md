@@ -15,6 +15,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   of returning a NaN matrix (#23).
 - `NDArray.norm()` (ArraySwift integration) returns the Frobenius norm of a 2-D array again, as
   documented. In 0.3.0 it returned the spectral norm (#24).
+- The deprecation messages of `euclideanDistance`, `squaredEuclideanDistance`, and
+  `pairwiseDistances` name public `Spatial` functions, and the one of `computeCentroid` says that
+  it has no public replacement. They named functions that are internal to the package (#22).
 
 ## [0.3.1] - 2026-06-19
 
