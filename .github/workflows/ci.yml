@@ -13,12 +13,12 @@ jobs:
   # artifact so any contributor can download it from the workflow run summary.
   test-standalone:
     name: Test Standalone
-    runs-on: macos-14
+    runs-on: macos-26
     steps:
       - uses: actions/checkout@v4
 
       - name: Select Xcode
-        run: sudo xcode-select -s /Applications/Xcode_15.4.app
+        run: sudo xcode-select -s /Applications/Xcode_26.6.app
 
       - name: Swift Version
         run: swift --version
@@ -74,7 +74,7 @@ jobs:
   # ArraySwift is a public Swift package; its repo is cloned directly.
   test-with-arrayswift:
     name: Test with ArraySwift
-    runs-on: macos-14
+    runs-on: macos-26
     steps:
       - uses: actions/checkout@v4
         with:
@@ -87,7 +87,7 @@ jobs:
           path: ArraySwift
 
       - name: Select Xcode
-        run: sudo xcode-select -s /Applications/Xcode_15.4.app
+        run: sudo xcode-select -s /Applications/Xcode_26.6.app
 
       - name: Swift Version
         run: swift --version
@@ -108,7 +108,7 @@ jobs:
   # PlotSwift is a public Swift package; its repo is cloned directly.
   test-with-plotswift:
     name: Test with PlotSwift
-    runs-on: macos-14
+    runs-on: macos-26
     steps:
       - uses: actions/checkout@v4
         with:
@@ -121,7 +121,7 @@ jobs:
           path: PlotSwift
 
       - name: Select Xcode
-        run: sudo xcode-select -s /Applications/Xcode_15.4.app
+        run: sudo xcode-select -s /Applications/Xcode_26.6.app
 
       - name: Swift Version
         run: swift --version
@@ -141,7 +141,7 @@ jobs:
   # ── ArraySwift + PlotSwift combined ──────────────────────────────────────
   test-combined:
     name: Test with ArraySwift + PlotSwift
-    runs-on: macos-14
+    runs-on: macos-26
     steps:
       - uses: actions/checkout@v4
         with:
@@ -160,7 +160,7 @@ jobs:
           path: PlotSwift
 
       - name: Select Xcode
-        run: sudo xcode-select -s /Applications/Xcode_15.4.app
+        run: sudo xcode-select -s /Applications/Xcode_26.6.app
 
       - name: Swift Version
         run: swift --version
@@ -222,7 +222,7 @@ jobs:
   # and stable, this flag can be removed to make it a hard requirement.
   build-with-mathlex:
     name: Build with MathLex (best-effort)
-    runs-on: macos-14
+    runs-on: macos-26
     continue-on-error: true
     steps:
       - uses: actions/checkout@v4
@@ -245,11 +245,14 @@ jobs:
           echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
 
       - name: Build MathLex Rust library
+        # The `ffi` feature exports the swift-bridge symbols the Swift wrapper
+        # links against; without it the link fails with undefined symbols.
+        # Same features as mathlex's own Swift CI.
         working-directory: mathlex
-        run: cargo build --release
+        run: cargo build --release --features "ffi,serde"
 
       - name: Select Xcode
-        run: sudo xcode-select -s /Applications/Xcode_15.4.app
+        run: sudo xcode-select -s /Applications/Xcode_26.6.app
 
       - name: Swift Version
         run: swift --version
@@ -259,3 +262,9 @@ jobs:
         env:
           NUMERICSWIFT_INCLUDE_MATHLEX: "1"
         run: swift build
+
+      - name: Run Tests with MathLex
+        working-directory: NumericSwift
+        env:
+          NUMERICSWIFT_INCLUDE_MATHLEX: "1"
+        run: swift test
