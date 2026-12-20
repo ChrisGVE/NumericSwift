@@ -22,12 +22,17 @@ Documentation brought up to date with 0.3.0, plus fixes for defects found in tha
 - The deprecation messages of `euclideanDistance`, `squaredEuclideanDistance`, and
   `pairwiseDistances` name public `Spatial` functions, and the one of `computeCentroid` says that
   it has no public replacement. They named functions that are internal to the package (#22).
+- The MathLex parser (`NUMERICSWIFT_INCLUDE_MATHLEX=1`) works again. In 0.3.0 the build failed on
+  a missing import, and the decoder expected the JSON of mathlex before 0.4.0, so every expression
+  failed to parse. `MathLexExpression` now decodes the format of mathlex 0.4.0 and later only (#25).
 
 ### Documentation
 
 - Backfill the `## [0.3.0]` changelog entry (the 0.3.0 release shipped without one) documenting
   the unified numeric pipeline, the self-aware diagnostics surface, the edge-input hardening
   sweep, and every behaviour/API change.
+- README and DocC: the MathLex parser does not accept bracket literals such as `[1, 2, 3]`, as they
+  said; matrices are read from LaTeX matrix environments.
 - README: add a **Behavioral & API changes (0.3.0)** section surfacing the optional/`Int?`
   return-type changes and other non-source-compatible adjustments for upgraders.
 - DocC: add a **Self-Aware Diagnostics** topic group exposing `NumericDiagnostic` and
