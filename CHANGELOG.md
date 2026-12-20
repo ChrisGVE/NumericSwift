@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.1] - 2026-06-19
+
+Documentation brought up to date with 0.3.0, plus fixes for defects found in that release.
+
 ### Fixed
 
 - `LinAlg.norm` returns NaN when any element is NaN. Orders 1 and ∞ ignored the NaN and
@@ -18,8 +22,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The deprecation messages of `euclideanDistance`, `squaredEuclideanDistance`, and
   `pairwiseDistances` name public `Spatial` functions, and the one of `computeCentroid` says that
   it has no public replacement. They named functions that are internal to the package (#22).
-
-## [0.3.1] - 2026-06-19
 
 ### Documentation
 
@@ -37,8 +39,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `Geometry.md` → `GeometryGuide.md`, `NumberTheory.md` → `NumberTheoryGuide.md`,
   `Series.md` → `SeriesGuide.md`, `Sparse.md` → `SparseGuide.md`,
   `Spatial.md` → `SpatialGuide.md`).
-
-No source changes — documentation-only patch over the 0.3.0 release tree.
 
 ## [0.3.0] - 2026-06-19
 
