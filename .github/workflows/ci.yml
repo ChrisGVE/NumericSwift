@@ -191,9 +191,9 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Select Xcode
-        # macos-15 ships with Xcode 16; select it explicitly so the build is
-        # reproducible even if Apple changes the default in a runner update.
-        run: sudo xcode-select -s /Applications/Xcode_16.app
+        # 16.4 is the image's default Xcode 16. Xcode 16.0 is installed too, but
+        # without its iOS platform, so it finds no simulator destination.
+        run: sudo xcode-select -s /Applications/Xcode_16.4.app
 
       - name: Swift Version
         run: swift --version
