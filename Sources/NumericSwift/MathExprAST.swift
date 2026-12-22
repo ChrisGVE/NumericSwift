@@ -70,6 +70,16 @@ extension MathExpr {
         case .complex(let re, let im):
             collectVariables(re, into: &result)
             collectVariables(im, into: &result)
+        case .vector(let elements):
+            for element in elements { collectVariables(element, into: &result) }
+        case .matrix(let rows):
+            for element in rows.joined() { collectVariables(element, into: &result) }
+        case .dotProduct(let left, let right):
+            collectVariables(left, into: &result)
+            collectVariables(right, into: &result)
+        case .determinant(let operand), .trace(let operand), .rank(let operand),
+            .conjugateTranspose(let operand), .matrixInverse(let operand):
+            collectVariables(operand, into: &result)
         default:
             break
         }
@@ -109,7 +119,7 @@ extension MathExpr {
     #if !NUMERICSWIFT_MATHLEX
       /// Reconstruct a plain-text expression string from a MathLexExpression AST.
       ///
-      /// Covers the arithmetic/function/variable/constant subset produced by the
+      /// Covers the arithmetic/function/variable/constant/bracket-literal subset produced by the
       /// fallback parser. Complex nodes and calculus nodes are represented as
       /// `<NodeType>` placeholders.
       static func astToString(_ expr: MathLexExpression) -> String {
@@ -140,9 +150,17 @@ extension MathExpr {
               return "(\(astToString(num)) / \(astToString(den)))"
           case .complex(let re, let im):
               return "(\(astToString(re)) + \(astToString(im))*i)"
+          case .vector(let elements):
+              return astListToString(elements)
+          case .matrix(let rows):
+              return "[\(rows.map(astListToString).joined(separator: ", "))]"
           default:
               return "<\(nodeLabel(expr))>"
           }
+      }
+
+      private static func astListToString(_ elements: [MathLexExpression]) -> String {
+          "[\(elements.map { astToString($0) }.joined(separator: ", "))]"
       }
 
       private static func astConstantToString(_ c: MathLexConstant) -> String {
@@ -219,6 +237,24 @@ extension MathExpr {
             return .complex(
                 real: substitute(re, with: substitutions),
                 imaginary: substitute(im, with: substitutions))
+        case .vector(let elements):
+            return .vector(elements.map { substitute($0, with: substitutions) })
+        case .matrix(let rows):
+            return .matrix(rows.map { row in row.map { substitute($0, with: substitutions) } })
+        case .dotProduct(let left, let right):
+            return .dotProduct(
+                left: substitute(left, with: substitutions),
+                right: substitute(right, with: substitutions))
+        case .determinant(let operand):
+            return .determinant(matrix: substitute(operand, with: substitutions))
+        case .trace(let operand):
+            return .trace(matrix: substitute(operand, with: substitutions))
+        case .rank(let operand):
+            return .rank(matrix: substitute(operand, with: substitutions))
+        case .conjugateTranspose(let operand):
+            return .conjugateTranspose(matrix: substitute(operand, with: substitutions))
+        case .matrixInverse(let operand):
+            return .matrixInverse(matrix: substitute(operand, with: substitutions))
         default:
             return ast
         }

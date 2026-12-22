@@ -44,23 +44,16 @@ extension MathExpr {
     /// ## Variable binding
     ///
     /// Variables in the expression are resolved from `values`. A key missing
-    /// from `values` throws `MathExprError.undefinedVariable`. On the default
-    /// build (no MathLex Rust backend) the parser never emits `.vector` /
-    /// `.matrix` literal nodes, so matrices must be supplied via `values`.
-    /// On the mathlex build both paths are supported simultaneously.
+    /// from `values` throws `MathExprError.undefinedVariable`.
     ///
-    /// ## No bracket literals
+    /// ## Bracket literals
     ///
-    /// `MathExpr.parse(_:)` has **no bracket literals**, on either build.
-    /// Expressions such as `[1,2,3]` or `[[1,2],[3,4]]` cannot be parsed and
-    /// will throw `MathExprError.parseError` from `MathExpr.parse(_:)`.
-    /// Matrix values enter the pipeline through the `values:` binding
-    /// dictionary. With the opt-in mathlex Rust backend
-    /// (`NUMERICSWIFT_INCLUDE_MATHLEX=1`), `MathExpr.parseLatex(_:)` also reads
-    /// LaTeX matrix environments such as `pmatrix`.
-    ///
-    /// **Imaginary literals are not affected** — expressions such as `2*i`,
-    /// `3.5*i`, or `1 + 2*i` parse and evaluate correctly on the default build.
+    /// `MathExpr.parse(_:)` reads `[1, 2, 3]` as a vector (a column matrix) and
+    /// `[[1, 2], [3, 4]]` as a matrix, on either build. Elements are full
+    /// expressions; a complex element makes the result a `.complexMatrix`.
+    /// With the opt-in mathlex Rust backend (`NUMERICSWIFT_INCLUDE_MATHLEX=1`),
+    /// `MathExpr.parseLatex(_:)` also reads LaTeX matrix environments such as
+    /// `pmatrix`.
     ///
     /// ## Operator semantics
     ///

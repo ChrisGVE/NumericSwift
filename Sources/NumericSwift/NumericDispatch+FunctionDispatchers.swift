@@ -288,7 +288,7 @@ extension NumericDispatch {
                 "\(name) requires exactly 2 arguments, got \(args.count)")
         }
         switch name {
-        case "dotProduct":
+        case "dot", "dotProduct":
             return try applyDotProduct(lhs: args[0], rhs: args[1])
         case "hadamard":
             return try applyHadamard(lhs: args[0], rhs: args[1])

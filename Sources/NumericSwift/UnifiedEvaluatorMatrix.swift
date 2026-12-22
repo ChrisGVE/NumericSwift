@@ -18,15 +18,10 @@
 //
 //  ## Parser-scope note (§4.9 / ARCH-01)
 //
-//  `.vector` and `.matrix` literal AST nodes are only emitted by the opt-in
-//  mathlex Rust backend (`NUMERICSWIFT_INCLUDE_MATHLEX=1`), from LaTeX matrix
-//  environments read by `MathExpr.parseLatex`. The default-build
-//  pure-Swift fallback parser has no bracket tokenizer and never produces
-//  these nodes. On the default build, matrix values flow in via the `values:`
-//  dictionary and are returned from the `.variable` arm in
-//  `UnifiedEvaluatorCore.eval`. The handlers here compile and work on both
-//  build configurations; they are simply unreachable dead code on the default
-//  build — no conditional compilation is needed.
+//  `.vector` and `.matrix` literal AST nodes come from bracket literals
+//  (`[a, b]`, `[[a, b], [c, d]]`), which both parsers read, and on the opt-in
+//  mathlex build also from LaTeX matrix environments (`MathExpr.parseLatex`).
+//  Matrix values can also flow in via the `values:` dictionary.
 //
 //  ## Soft-cap enforcement (CONS-07)
 //
