@@ -3,7 +3,7 @@
 //  NumericSwift
 //
 //  Decodable Swift types that mirror the mathlex Rust `Expression` AST.
-//  Decode JSON produced by `MathExpression.toJSON()`:
+//  Decode JSON produced by `MathExpression.toJSON()` (mathlex 0.4.0 or later):
 //
 //      let ast = try JSONDecoder().decode(MathLexExpression.self, from: jsonData)
 //
@@ -145,7 +145,7 @@ public struct MultipleBounds: Decodable, Sendable {
 /// A decoded mathlex AST node.
 ///
 /// This indirect enum mirrors the Rust `Expression` type. Decode it from the
-/// compact JSON produced by `MathExpression.toJSON()`:
+/// compact JSON produced by `MathExpression.toJSON()` (mathlex 0.4.0 or later):
 ///
 ///     let ast = try JSONDecoder().decode(MathLexExpression.self, from: data)
 public indirect enum MathLexExpression: Decodable, Sendable {

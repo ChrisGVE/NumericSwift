@@ -7,7 +7,7 @@
 //
 //  Architecture: part of LinAlg (Sources/NumericSwift/), split from
 //  LinAlg+MatrixFunctions.swift at the expm / Schur-Parlett boundary.
-//  Private Padé helpers (matrixOneNorm, linearCombination, padeUV) are colocated
+//  Private Padé helpers (linearCombination, padeUV) are colocated
 //  here because they serve only expm.
 //
 //  Licensed under the Apache License, Version 2.0.
@@ -38,7 +38,7 @@ extension LinAlg {
         guard m.rows == m.cols else { throw LinAlgError.notSquare(rows: m.rows, cols: m.cols) }
         let n = m.rows
 
-        let normA = matrixOneNorm(m.data, n)
+        let normA = norm(m, 1)
 
         // A non-finite norm (any ±inf or NaN element) would make the scaling
         // exponent below ill-defined — guard it as a recoverable error rather
@@ -110,17 +110,6 @@ extension LinAlg {
     }
 
     // MARK: - Padé helpers (private to expm)
-
-    /// 1-norm (maximum absolute column sum) of an n×n row-major matrix.
-    private static func matrixOneNorm(_ a: [Double], _ n: Int) -> Double {
-        var maxColSum = 0.0
-        for j in 0..<n {
-            var colSum = 0.0
-            for i in 0..<n { colSum += Swift.abs(a[i * n + j]) }
-            maxColSum = Swift.max(maxColSum, colSum)
-        }
-        return maxColSum
-    }
 
     /// Linear combination `identityCoeff·I + Σ coeffᵢ·Mᵢ` of n×n row-major matrices.
     private static func linearCombination(

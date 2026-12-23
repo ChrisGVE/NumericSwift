@@ -5,7 +5,7 @@ Computes bit-exact reference k-th-nearest-neighbour distances with scipy and
 freezes them as the JSON fixture
 `Tests/NumericSwiftTests/Fixtures/workbench/spatialknn.json`.
 
-Contract (WORKBENCH.md §2/§3/§5), mirroring the reference `integration.py`:
+Contract, mirroring the reference `integration.py`:
 
   * ~100 cases partitioned 10 / 80 / 10 (trivial / hard / edge); the actual
     counts are printed so a thin tier is never silently shipped.

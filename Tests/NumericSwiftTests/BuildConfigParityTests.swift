@@ -22,43 +22,14 @@
 // unified evaluator contain NO #if NUMERICSWIFT_MATHLEX guards — their
 // logic is identical in both configs.
 //
-// WHAT IS NOT TESTED HERE (mathlex-only)
-// ----------------------------------------
-// Bracket-literal parsing ([1,2,3] / [[a,b],[c,d]]) is only available
-// when the mathlex Rust backend is compiled in.  The default build emits
-// MathExprError.parseError for such expressions; this is intentional and
-// documented in Task 19.  Those cases are not part of the shared corpus
-// and are not exercised here.
+// LITERALS
+// --------
+// Neither parser accepts bracket literals ([1,2,3] / [[a,b],[c,d]]): both
+// throw MathExprError.parseError (#27 tracks adding them). On the mathlex
+// build, matrix literals come from parseLatex, e.g. a pmatrix environment.
+// The last section of this file pins both behaviours.
 //
-// The `testMathlexOnlyLiteralParseFails` test below confirms that the
-// default build correctly rejects bracket literals with a .parseError,
-// pinning the documented skip behaviour.  Under the mathlex build, that
-// test is excluded and the corresponding bracket-literal cases must be
-// verified in the CI job described below.
-//
-// CI REQUIREMENT — mathlex-enabled parity verification
-// -----------------------------------------------------
-// A CI environment that has a `../mathlex` checkout MUST run an
-// additional job to verify that the mathlex-on build is parity-compliant:
-//
-//   Environment:  NUMERICSWIFT_INCLUDE_MATHLEX=1 swift test \
-//                   --filter BuildConfigParityTests
-//
-//   The same filter runs this file.  In a mathlex build:
-//     • All shared-corpus tests below MUST pass with identical assertions.
-//     • The `testMathlexOnlyLiteralParseFails` guard is excluded (#if).
-//     • Additional bracket-literal cases SHOULD be added (same file or a
-//       companion MathLexBracketLiteralTests.swift) to cover:
-//         - Vector literal: "[1.0, 2.0, 3.0]" → .matrix(3×1)
-//         - Real matrix literal: "[[1.0,2.0],[3.0,4.0]]" → .matrix(2×2)
-//         - Complex vector: "[1+2i, 3+4i]" → .complexMatrix(2×1)
-//         - Complex matrix: "[[1+i,2],[0,1-i]]" → .complexMatrix(2×2)
-//         - Matrix arithmetic via bracket literals: "[[1,0],[0,1]] * x"
-//           where x is bound via values: (matrix path)
-//       Each case must assert the same NumericValue via isApproximatelyEqual
-//       (tolerance 1e-10) or isExactlyEqual for integer-valued entries.
-//       The assertion value must match the corresponding non-literal path
-//       (i.e. the result obtained by binding the same matrix via values:).
+// The CI job "Build with MathLex" runs this suite on the mathlex build.
 //
 // EQUALITY CONVENTIONS
 // --------------------
@@ -672,15 +643,7 @@ final class BuildConfigParityTests: XCTestCase {
         XCTAssertEqual(x, -.infinity)
     }
 
-    // MARK: - Mathlex-only literal parse guard (default build only)
-    //
-    // On the default build (NUMERICSWIFT_MATHLEX absent), bracket-literal
-    // expressions must throw MathExprError.parseError. This pins the
-    // documented skip behaviour described in Task 19 and in the file header.
-    //
-    // Under the mathlex build this block is excluded — the mathlex CI job
-    // must instead assert that these expressions PARSE AND EVALUATE CORRECTLY
-    // to matching NumericValue results (see CI REQUIREMENT in file header).
+    // MARK: - Matrix literals, per parser (see LITERALS in the file header)
 
     #if !NUMERICSWIFT_MATHLEX
 
@@ -702,6 +665,21 @@ final class BuildConfigParityTests: XCTestCase {
                 return
             }
         }
+    }
+
+    #else
+
+    /// A LaTeX matrix environment parses and evaluates on the mathlex build.
+    func testMathLexBuild_LatexMatrix_Evaluates() throws {
+        let ast = try MathExpr.parseLatex(#"\begin{pmatrix}1 & 2\\3 & 4\end{pmatrix}"#)
+        let expected = LinAlg.Matrix([[1, 2], [3, 4]])
+        let result = try MathExpr.evaluateUnified(ast, values: [:])
+        XCTAssertTrue(result.isExactlyEqual(to: .matrix(expected)), "got \(result)")
+    }
+
+    /// mathlex has no bracket literals in plain text either.
+    func testMathLexBuild_BracketLiteral_ParseError() {
+        XCTAssertThrowsError(try MathExpr.parse("[1, 2, 3]"))
     }
 
     #endif  // !NUMERICSWIFT_MATHLEX

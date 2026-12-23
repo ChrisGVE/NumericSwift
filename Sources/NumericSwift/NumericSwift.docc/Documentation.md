@@ -33,12 +33,17 @@ NumericSwift brings the power of scientific computing to Swift with an API inspi
 - ``NumericDispatch``
 - ``MathExpr/evaluateUnified(_:values:complexMode:)``
 
+### Self-Aware Diagnostics (0.3.0)
+
+- ``NumericDiagnostic``
+- ``Diagnosed``
+
 ### Mathematical Functions
 
 - <doc:SpecialFunctions>
 - <doc:Statistics>
-- <doc:NumberTheory>
-- <doc:Series>
+- <doc:NumberTheoryGuide>
+- <doc:SeriesGuide>
 
 ### Numerical Methods
 
@@ -57,17 +62,17 @@ NumericSwift brings the power of scientific computing to Swift with an API inspi
 
 ### Sparse Linear Algebra
 
-- <doc:Sparse>
+- <doc:SparseGuide>
 - ``Sparse``
 
 ### Data Analysis
 
-- <doc:Cluster>
-- <doc:Spatial>
+- <doc:ClusterGuide>
+- <doc:SpatialGuide>
 
 ### 2D/3D Geometry
 
-- <doc:Geometry>
+- <doc:GeometryGuide>
 
 ### Tools and Utilities
 

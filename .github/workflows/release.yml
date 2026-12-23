@@ -8,12 +8,12 @@ on:
 jobs:
   test-standalone:
     name: Test Standalone
-    runs-on: macos-14
+    runs-on: macos-26
     steps:
       - uses: actions/checkout@v4
 
       - name: Select Xcode
-        run: sudo xcode-select -s /Applications/Xcode_15.4.app
+        run: sudo xcode-select -s /Applications/Xcode_26.6.app
 
       - name: Build
         run: swift build
@@ -23,7 +23,7 @@ jobs:
 
   test-arrayswift:
     name: Test with ArraySwift
-    runs-on: macos-14
+    runs-on: macos-26
     steps:
       - uses: actions/checkout@v4
         with:
@@ -36,7 +36,7 @@ jobs:
           path: ArraySwift
 
       - name: Select Xcode
-        run: sudo xcode-select -s /Applications/Xcode_15.4.app
+        run: sudo xcode-select -s /Applications/Xcode_26.6.app
 
       - name: Build with ArraySwift
         working-directory: NumericSwift
@@ -52,7 +52,7 @@ jobs:
 
   test-plotswift:
     name: Test with PlotSwift
-    runs-on: macos-14
+    runs-on: macos-26
     steps:
       - uses: actions/checkout@v4
         with:
@@ -65,7 +65,7 @@ jobs:
           path: PlotSwift
 
       - name: Select Xcode
-        run: sudo xcode-select -s /Applications/Xcode_15.4.app
+        run: sudo xcode-select -s /Applications/Xcode_26.6.app
 
       - name: Build with PlotSwift
         working-directory: NumericSwift
@@ -81,7 +81,7 @@ jobs:
 
   test-combined:
     name: Test with ArraySwift + PlotSwift
-    runs-on: macos-14
+    runs-on: macos-26
     steps:
       - uses: actions/checkout@v4
         with:
@@ -100,7 +100,7 @@ jobs:
           path: PlotSwift
 
       - name: Select Xcode
-        run: sudo xcode-select -s /Applications/Xcode_15.4.app
+        run: sudo xcode-select -s /Applications/Xcode_26.6.app
 
       - name: Build with Both Dependencies
         working-directory: NumericSwift

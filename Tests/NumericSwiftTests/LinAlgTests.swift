@@ -201,6 +201,27 @@ final class LinAlgTests: XCTestCase {
         XCTAssertEqual(LinAlg.frobeniusNorm(a), sqrt(30.0), accuracy: 1e-10)
     }
 
+    /// A NaN element makes every norm NaN, whatever its position and even next to
+    /// an infinity, as in `numpy.linalg.norm`.
+    func testNormPropagatesNaN() {
+        let shapes = [(rows: 2, cols: 2), (rows: 4, cols: 1), (rows: 1, cols: 4)]
+        for (rows, cols) in shapes {
+            for position in 0..<4 {
+                for neighbour in [1, Double.infinity] {
+                    var data = [Double](repeating: neighbour, count: 4)
+                    data[position] = .nan
+                    let m = LinAlg.Matrix(rows: rows, cols: cols, data: data)
+                    for order in [1, 2, 3, Double.infinity] {
+                        XCTAssertTrue(
+                            LinAlg.norm(m, order).isNaN,
+                            "order \(order), \(rows)x\(cols), position \(position), "
+                                + "neighbour \(neighbour)")
+                    }
+                }
+            }
+        }
+    }
+
     func testRank() throws  {
         let a = LinAlg.Matrix([[1, 2, 3], [4, 5, 6], [7, 8, 9]])  // Rank 2
         XCTAssertEqual(LinAlg.rank(a), 2)

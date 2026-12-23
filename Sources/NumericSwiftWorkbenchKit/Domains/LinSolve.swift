@@ -4,7 +4,7 @@
 //
 //  Per-domain workbench suite: LinAlg linear-system solvers.
 //
-//  Strategies compared (WORKBENCH.md §4): `solve` (LU / dgesv), `lstsq` (dgels),
+//  Strategies compared: `solve` (LU / dgesv), `lstsq` (dgels),
 //  `choSolve` (Cholesky / dpotrs), `solveTriangular` (dtrtrs).
 //
 //  ## Comparison scalar
@@ -143,7 +143,7 @@ public func registerLinSolveStrategies(into registry: inout StrategyRegistry) {
 /// well-conditioned systems; the looser `hard`/`edge` bounds absorb the
 /// round-off that grows with the (still in-envelope) condition number of the
 /// random/Hilbert test matrices. Edge bounds apply only to the in-envelope edge
-/// guards — out-of-envelope edge cases are not accuracy-scored (WORKBENCH.md §5).
+/// guards — out-of-envelope edge cases are not accuracy-scored.
 @Sendable
 public func makeLinSolveEnvelopeRegistry() -> EnvelopeRegistry {
     var reg = EnvelopeRegistry()

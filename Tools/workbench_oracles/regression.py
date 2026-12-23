@@ -5,7 +5,7 @@ Computes bit-exact reference regression coefficients with **statsmodels** and
 freezes them as the JSON fixture
 `Tests/NumericSwiftTests/Fixtures/workbench/regression.json`.
 
-Mirrors the reference generator `integration.py`. Contract (WORKBENCH.md §2/§3/§5):
+Mirrors the reference generator `integration.py`. Contract:
 
   * ~100 cases partitioned 10 / 80 / 10 (trivial / hard / edge); actual counts are
     printed so a thin tier is never silently shipped.
@@ -113,8 +113,8 @@ def oracle_arima(y, p, d, q):
     #
     # For out-of-envelope (series-too-short) cases statsmodels' estimators fail
     # outright (NaN/Inf in the parameter vector). Those cases are NOT
-    # accuracy-scored — the gate is the DIAGNOSTIC, not the value (WORKBENCH.md
-    # §5) — but the fixture still needs a finite, citable oracle value. Fall back
+    # accuracy-scored — the gate is the DIAGNOSTIC, not the value
+    # — but the fixture still needs a finite, citable oracle value. Fall back
     # to the lag-1 sample autocorrelation (the AR(1) Yule-Walker estimate).
     y = np.asarray(y, float)
     yd = np.diff(y, n=d) if d > 0 else y

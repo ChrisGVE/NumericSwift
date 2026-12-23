@@ -5,8 +5,8 @@ Computes bit-exact reference values for NumericSwift's mathematical constants,
 physical constants, and unit-conversion factors/functions, freezing them as the
 JSON fixture `Tests/NumericSwiftTests/Fixtures/workbench/constants.json`.
 
-This is a **single-strategy-per-constant correctness** domain (WORKBENCH.md §4,
-"Single-strategy domains"): each constant or conversion IS a strategy id, the
+This is a **single-strategy-per-constant correctness** domain:
+each constant or conversion IS a strategy id, the
 comparison scalar is that constant's value (for a conversion, the converted value
 of a representative input), and the oracle is the matching scipy.constants / math
 reference. Constants are EXACT values and conversions are exact compositions, so

@@ -4,8 +4,8 @@
 //
 //  Per-domain workbench suite: MathExpr (expression-string evaluation).
 //
-//  This is a **single-strategy correctness** domain (WORKBENCH.md §4, "Single-strategy
-//  domains"): the one strategy id is `eval`, the comparison scalar is the evaluated
+//  This is a **single-strategy correctness** domain:
+//  the one strategy id is `eval`, the comparison scalar is the evaluated
 //  `Double`, and the oracle is the value of the EQUIVALENT Python expression with the
 //  same variable bindings (Tools/workbench_oracles/mathexpr.py — FP1 / FP3).
 //
@@ -92,7 +92,7 @@ public func registerMathExprStrategies(into registry: inout StrategyRegistry) {
 ///
 /// The evaluator is exact up to floating-point rounding of the underlying `Darwin`
 /// math primitives, so the registry envelope is uniformly tight (~1e-9) across every
-/// tier. The authoritative per-case bound is the fixture's `tol` (WORKBENCH.md §5):
+/// tier. The authoritative per-case bound is the fixture's `tol`:
 /// pure-arithmetic cases declare 1e-12, transcendental-heavy ones 1e-9, and the
 /// extreme-magnitude edge cases scale their tol to the result magnitude. No strategy
 /// has an out-of-envelope regime, hence no `outsideEnvelope` diagnostic is ever

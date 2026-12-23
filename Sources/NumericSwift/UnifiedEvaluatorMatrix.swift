@@ -19,7 +19,8 @@
 //  ## Parser-scope note (§4.9 / ARCH-01)
 //
 //  `.vector` and `.matrix` literal AST nodes are only emitted by the opt-in
-//  mathlex Rust backend (`NUMERICSWIFT_INCLUDE_MATHLEX=1`). The default-build
+//  mathlex Rust backend (`NUMERICSWIFT_INCLUDE_MATHLEX=1`), from LaTeX matrix
+//  environments read by `MathExpr.parseLatex`. The default-build
 //  pure-Swift fallback parser has no bracket tokenizer and never produces
 //  these nodes. On the default build, matrix values flow in via the `values:`
 //  dictionary and are returned from the `.variable` arm in

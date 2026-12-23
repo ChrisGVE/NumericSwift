@@ -205,8 +205,8 @@ public enum LinAlg {
     ///
     /// Operations that allocate multiple simultaneous buffers per logical result
     /// are responsible for applying a *scaled* cap check before delegating here.
-    /// ``NumericDispatch/complexMatmul(lhs:rhs:)`` is the first such operation:
-    /// it divides the cap by ``NumericDispatch/complexMatmulWorkingSetMultiplier``
+    /// `NumericDispatch.complexMatmul(lhs:rhs:)` is the first such operation:
+    /// it divides the cap by `NumericDispatch.complexMatmulWorkingSetMultiplier`
     /// (= 6) and checks the result element count against that scaled limit,
     /// preventing the four intermediate real products plus the two output arrays
     /// from exceeding the ceiling in aggregate (Issue #13 / CR-D7).

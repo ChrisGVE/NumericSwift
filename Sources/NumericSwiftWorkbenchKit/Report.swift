@@ -4,7 +4,7 @@
 //
 //  Per-domain table + summary rendering for the NumericSwift E2E workbench.
 //
-//  Output format (WORKBENCH.md §7):
+//  Output format:
 //    • Per-domain table: case | tier | strategy | error | tol | inEnv | diag | status
 //    • Per-domain rollup: N cases, K self-awareness failures, M accuracy flags
 //    • Final summary: N domains, M cases, K self-awareness failures
@@ -166,7 +166,7 @@ public struct SummaryReport: Sendable {
     }
 
     /// The hard gate: `true` when any self-awareness failure exists. Accuracy
-    /// flags do NOT fail the gate (WORKBENCH.md §5/§7).
+    /// flags do NOT fail the gate.
     public var hasFailed: Bool { totalSelfAwarenessFailures > 0 }
 
     /// All self-awareness failures across all domains (for the gate assertion message).

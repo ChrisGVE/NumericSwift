@@ -4,11 +4,11 @@
 Computes bit-exact reference roots with scipy and freezes them as the JSON fixture
 `Tests/NumericSwiftTests/Fixtures/workbench/optroot.json`.
 
-Strategies compared (WORKBENCH.md §4): `bisect`, `newton`, `secant`, `brentq`.
+Strategies compared: `bisect`, `newton`, `secant`, `brentq`.
 The bracketing methods (`bisect`, `brentq`) take a sign-changing bracket [a, b];
 the open methods (`newton`, `secant`) take an initial guess x0.
 
-Contract (WORKBENCH.md §2/§3/§5):
+Contract:
 
   * ~100 cases partitioned 10 / 80 / 10 (trivial / hard / edge); the actual counts
     are printed so a thin tier is never silently shipped.

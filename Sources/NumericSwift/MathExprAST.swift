@@ -14,6 +14,10 @@
 
 import Foundation
 
+#if NUMERICSWIFT_MATHLEX
+  import MathLex
+#endif
+
 // MARK: - Variable discovery
 
 extension MathExpr {

@@ -12,7 +12,7 @@ extension MathLexExpression {
   // MARK: Collections, equations, and logic
 
   static func decodeCollectionsAndRelations(
-    from c: KeyedDecodingContainer<MathLexTopKey>
+    from c: MathLexNode
   ) throws -> MathLexExpression? {
     if c.contains(.Vector) {
       return .vector(try c.decode([MathLexExpression].self, forKey: .Vector))
@@ -66,7 +66,7 @@ extension MathLexExpression {
   // MARK: Linear algebra
 
   static func decodeLinearAlgebra(
-    from c: KeyedDecodingContainer<MathLexTopKey>
+    from c: MathLexNode
   ) throws -> MathLexExpression? {
     if c.contains(.MarkedVector) {
       struct P: Decodable {
@@ -134,7 +134,7 @@ extension MathLexExpression {
   // MARK: Set theory
 
   static func decodeSetTheory(
-    from c: KeyedDecodingContainer<MathLexTopKey>
+    from c: MathLexNode
   ) throws -> MathLexExpression? {
     if c.contains(.SetOperation) {
       struct P: Decodable {
@@ -171,7 +171,7 @@ extension MathLexExpression {
   // MARK: Tensors, differential forms, and function algebra
 
   static func decodeTensorsAndForms(
-    from c: KeyedDecodingContainer<MathLexTopKey>
+    from c: MathLexNode
   ) throws -> MathLexExpression? {
     if c.contains(.Tensor) {
       struct P: Decodable {

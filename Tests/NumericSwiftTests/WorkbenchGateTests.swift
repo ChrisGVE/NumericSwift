@@ -197,7 +197,7 @@ final class WorkbenchGateTests: XCTestCase {
     /// Verifies that a hand-authored JSON fixture case decodes correctly,
     /// including bit-exact oracle reconstruction from the `bits` hex string.
     func testFixtureDecoder_sampleCase_roundTrip() throws {
-        // This is the canonical example from WORKBENCH.md §3.
+        // This is the canonical example of the fixture schema.
         // √π = 1.7724538509055159 — bit pattern frozen from numpy.
         let json = """
         [
@@ -302,7 +302,7 @@ final class WorkbenchGateTests: XCTestCase {
         XCTAssertEqual(xs?[0].doubleValue, 1.0)
     }
 
-    // MARK: - E2E self-awareness gate (WORKBENCH.md §5/§7)
+    // MARK: - E2E self-awareness gate
 
     /// The hard gate. Loads every committed fixture corpus, runs all strategies,
     /// and asserts ZERO self-awareness failures: the library must emit an
@@ -347,7 +347,7 @@ final class WorkbenchGateTests: XCTestCase {
             "fixture file(s) with no registered suite")
     }
 
-    /// Per-tier proportions must stay near the 10/80/10 target (WORKBENCH.md §2)
+    /// Per-tier proportions must stay near the 10/80/10 target
     /// so a thin tier is never silently shipped.
     func testWorkbench_tierProportions_perDomain() throws {
         guard let dir = FixtureLoader.fixturesDirectory() else { return }

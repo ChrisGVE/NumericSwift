@@ -44,6 +44,25 @@ final class BackwardCompatDelegationTests: XCTestCase {
 
   // MARK: Helpers
 
+  /// Whether the frozen bit pattern of this entry holds on the current architecture.
+  ///
+  /// The snapshot was captured on x86_64. `(2 + i) ^ 2` is computed as
+  /// `exp(2 * log(z))`, and the system math library rounds it differently on
+  /// arm64: the real part is one unit in the last place lower there. The
+  /// comparison with the legacy evaluator covers that entry instead.
+  private static func frozenBitsApply(to id: String) -> Bool {
+    #if arch(x86_64)
+      return true
+    #else
+      return id != "complex-c08"
+    #endif
+  }
+
+  /// Bit-exact equality, with every NaN equal to every other NaN.
+  private static func sameBits(_ a: Double, _ b: Double) -> Bool {
+    (a.isNaN && b.isNaN) || a.bitPattern == b.bitPattern
+  }
+
   /// Extract Double from a LegacyResult.scalar, failing the test otherwise.
   private func snapshotDouble(_ result: LegacyResult, id: String) -> Double? {
     guard case .scalar(let v) = result else {
@@ -243,6 +262,19 @@ final class BackwardCompatDelegationTests: XCTestCase {
         failures += 1
         continue
       }
+      // The legacy evaluator, run on this machine, must agree bit for bit.
+      do {
+        let legacy = try MathExpr.legacyComplexEvaluate(
+          ast, variables: vars, complexVariables: cvars)
+        if !Self.sameBits(actual.re, legacy.re) || !Self.sameBits(actual.im, legacy.im) {
+          XCTFail("[\(id)] '\(expr)': \(actual) ≠ legacy evaluator \(legacy)")
+          failures += 1
+        }
+      } catch {
+        XCTFail("[\(id)] legacy evaluator threw for '\(expr)': \(error)")
+        failures += 1
+      }
+      guard Self.frozenBitsApply(to: id) else { continue }
       // Bit-exact comparison of real part.
       if frozenRe.isNaN {
         if !actual.re.isNaN {

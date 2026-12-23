@@ -11,7 +11,7 @@
 //       NAMESPACED `Series.*` API. The comparison scalar is the function's scalar
 //       output; for the array-returning polynomial functions (polyder, polyint,
 //       polyadd, polymul) the resulting polynomial is evaluated at the fixture's
-//       `x` and THAT scalar is compared (WORKBENCH.md §4). Closures forward any
+//       `x` and THAT scalar is compared. Closures forward any
 //       ``NumericDiagnostic`` the library produced — they never fabricate one.
 //    3. `makeSeriesEnvelopeRegistry()` — per-(strategy, tier) accuracy bounds.
 //

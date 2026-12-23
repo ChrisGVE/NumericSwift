@@ -166,8 +166,8 @@ By default, `MathExpr.parse` uses a pure-Swift tokenizer + shunting-yard
 parser. This handles the full numeric expression language, including matrix
 operations via the `values:` dictionary.
 
-For LaTeX input and richer bracket-literal syntax, build with the MathLex
-Rust crate:
+For LaTeX input, including matrix literals, build with the MathLex Rust crate
+(0.4.0 or later):
 
 ```bash
 NUMERICSWIFT_INCLUDE_MATHLEX=1 swift build
@@ -177,15 +177,17 @@ With MathLex enabled:
 
 - `MathExpr.parseLatex(_:)` accepts LaTeX math strings and returns the same
   `MathLexExpression` AST used by all evaluators.
-- Bracket-literal expressions like `[1, 2, 3]` or `[[1, 0], [0, 1]]` are
-  tokenized directly.
+- LaTeX matrix environments such as `\begin{pmatrix}1 & 2\\3 & 4\end{pmatrix}`
+  parse to matrix values.
 
 Without MathLex (`NUMERICSWIFT_INCLUDE_MATHLEX=0`, the default):
 
 - `MathExpr.parseLatex(_:)` always throws
   `MathExprError.parseError("LaTeX parsing requires the MathLex backend …")`.
-- Bracket-literal expressions throw `MathExprError.parseError`. Supply matrix
-  values via the `values:` dictionary instead.
+- Matrix values are supplied via the `values:` dictionary.
+
+Neither parser accepts bracket literals such as `[1, 2, 3]`: `MathExpr.parse`
+throws `MathExprError.parseError`.
 
 MathLex is a separate optional dependency and is never pulled in by default.
 Pure-Swift consumers (e.g. iOS/tvOS targets without a Rust toolchain in CI)
@@ -262,12 +264,12 @@ case .complexMatrix(let cm): print("complexMatrix:", cm.rows, "x", cm.cols)
 - `dot(u, v)` on two column vectors returns a `.scalar` (1×1 → scalar coercion, §4.3a).
 - `dot(u, v)` on complex column vectors is **bilinear** (Σ uᵢ·vᵢ, no conjugation).
 
-### Fallback-parser limitation
+### Bracket literals
 
-The default build has no bracket tokenizer. Expressions like `[1, 2, 3]` or `[[1, 2], [3, 4]]`
-throw `MathExprError.parseError`. Supply matrix values via the `values:` dictionary instead.
-Bracket-literal parsing is available with the MathLex Rust backend
-(`NUMERICSWIFT_INCLUDE_MATHLEX=1`).
+`MathExpr.parse` has no bracket literals, with or without MathLex. Expressions like `[1, 2, 3]`
+or `[[1, 2], [3, 4]]` throw `MathExprError.parseError`. Supply matrix values via the `values:` dictionary instead.
+With the MathLex Rust backend (`NUMERICSWIFT_INCLUDE_MATHLEX=1`), `MathExpr.parseLatex` reads
+LaTeX matrix environments such as `pmatrix`.
 
 ### Complex-context promotion
 
@@ -307,6 +309,27 @@ Envelope boundaries are public constants you can test against in advance —
 The whole surface is exercised end-to-end by the `NumericSwiftWorkbench` self-awareness gate,
 which checks 17 domains × ~100 cases against external oracles (scipy/numpy/statsmodels/sklearn/
 sympy/cmath) and fails CI if the library mis-classifies any case.
+
+## Behavioral & API changes (0.3.0)
+
+0.3.0 keeps the common call path source-compatible, but several edge-case and error-path APIs
+changed their return type or behaviour. Upgraders should review these:
+
+| API | Before | 0.3.0 |
+|-----|--------|-------|
+| `LinAlg.svd` | non-optional tuple | returns `(s:U:Vt:)?` — `nil` on decomposition failure (no longer traps) |
+| `LinAlg.eig` / `LinAlg.eigvals` | non-optional (throws) | optional **and** still `throws` — `nil` on decomposition failure |
+| `LinAlg.pinv` (instance + static) | `Matrix` | `Matrix?` — `nil` when the underlying SVD fails |
+| Discrete `ppf` (`Bernoulli`/`Binomial`/`Poisson`) | trapped via `precondition` | returns `Int?` — `nil` for out-of-domain `q` (`NaN`/`<0`/`>1`/`±inf`) |
+| `Double / Complex.zero` | `NaN` | `±inf` (signed, per C99 Annex G §G.5.1) |
+| Spatial distance metrics | trapped on dim mismatch | return `.nan` on dimension mismatch |
+| `Poisson.rvs()` | prior RNG | Hörmann PTRS for `mu >= 10` — generated stream differs |
+| `complexMatrix ^ scalar` | unimplemented | complex-matrix integer power |
+| `evaluateComplex` negative-real `sqrt`/`log`/`ln`/`^` | `NaN` | complex principal value ([issue #1](https://github.com/ChrisGVE/NumericSwift/issues/1)) |
+
+The general theme: out-of-domain, non-finite, and degenerate inputs now return documented
+sentinels (`nil` / `NaN` / diagnostics) instead of trapping. See [`CHANGELOG.md`](CHANGELOG.md)
+for the full list.
 
 ## Performance
 

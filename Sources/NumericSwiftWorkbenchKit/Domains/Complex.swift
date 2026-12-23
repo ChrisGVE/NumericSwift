@@ -4,8 +4,8 @@
 //
 //  Per-domain workbench suite: Complex (arithmetic + transcendental functions).
 //
-//  This is a **single-strategy-per-component correctness** domain (WORKBENCH.md
-//  §4, "Single-strategy domains"). A ``Complex`` result has TWO components, so
+//  This is a **single-strategy-per-component correctness** domain.
+//  A ``Complex`` result has TWO components, so
 //  each operation contributes TWO strategy ids — the real part suffixed `_re`
 //  and the imaginary part suffixed `_im` (e.g. `cexp_re`, `cexp_im`). The
 //  comparison scalar for a `*_re` strategy is `result.re`; for `*_im` it is
@@ -169,7 +169,7 @@ public func registerComplexStrategies(into registry: inout StrategyRegistry) {
 /// compounds `exp(w·log z)` rounding so it is the loosest; the `edge` tier is
 /// relaxed for large-magnitude / branch-cut cases. No strategy has an
 /// out-of-envelope regime, hence no `outsideEnvelope` diagnostic is ever
-/// expected (WORKBENCH.md §5).
+/// expected.
 @Sendable
 public func makeComplexEnvelopeRegistry() -> EnvelopeRegistry {
     var reg = EnvelopeRegistry()

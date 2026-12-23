@@ -236,7 +236,9 @@ public enum Stats {
 
     /// Variance ignoring NaN values.
     ///
-    /// - Parameter ddof: Delta degrees of freedom (0 = population, 1 = sample).
+    /// - Parameters:
+    ///   - data: Input array; NaN values are excluded before computing variance.
+    ///   - ddof: Delta degrees of freedom (0 = population, 1 = sample).
     public static func nanvariance(_ data: [Double], ddof: Int = 0) -> Double {
         let clean = data.filter { !$0.isNaN }
         return variance(clean, ddof: ddof)
@@ -244,7 +246,9 @@ public enum Stats {
 
     /// Standard deviation ignoring NaN values.
     ///
-    /// - Parameter ddof: Delta degrees of freedom (0 = population, 1 = sample).
+    /// - Parameters:
+    ///   - data: Input array; NaN values are excluded before computing the standard deviation.
+    ///   - ddof: Delta degrees of freedom (0 = population, 1 = sample).
     public static func nanstd(_ data: [Double], ddof: Int = 0) -> Double {
         let clean = data.filter { !$0.isNaN }
         return stddev(clean, ddof: ddof)
@@ -272,7 +276,9 @@ public enum Stats {
 
     /// Percentile using linear interpolation, ignoring NaN values.
     ///
-    /// - Parameter p: Percentile in the range 0–100.
+    /// - Parameters:
+    ///   - data: Input array; NaN values are excluded before computing the percentile.
+    ///   - p: Percentile in the range 0–100.
     public static func nanpercentile(_ data: [Double], _ p: Double) -> Double {
         let clean = data.filter { !$0.isNaN }
         return percentile(clean, p)
@@ -389,13 +395,13 @@ public func sign(_ x: Double) -> Double {
     Stats.sign(x)
 }
 
-/// - Note: Deprecated. Use ``Stats/clip(_:min:max:)`` instead.
+/// - Note: Deprecated. Use `Stats.clip(_:min:max:)` for a scalar value instead.
 @available(*, deprecated, message: "Use Stats.clip(_:min:max:) instead")
 public func clip(_ value: Double, min: Double, max: Double) -> Double {
     Stats.clip(value, min: min, max: max)
 }
 
-/// - Note: Deprecated. Use ``Stats/clip(_:min:max:)`` instead.
+/// - Note: Deprecated. Use `Stats.clip(_:min:max:)` for an array instead.
 @available(*, deprecated, message: "Use Stats.clip(_:min:max:) instead")
 public func clip(_ values: [Double], min: Double, max: Double) -> [Double] {
     Stats.clip(values, min: min, max: max)

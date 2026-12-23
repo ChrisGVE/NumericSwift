@@ -5,7 +5,7 @@ Computes bit-exact reference values for NumericSwift's special functions with
 scipy.special and freezes them as the JSON fixture
 `Tests/NumericSwiftTests/Fixtures/workbench/specialfunctions.json`.
 
-Contract (WORKBENCH.md §2/§3/§5), copied from the reference `integration.py`:
+Contract, copied from the reference `integration.py`:
 
   * ~100 cases partitioned 10 / 80 / 10 (trivial / hard / edge); the actual counts
     are printed so a thin tier is never silently shipped.

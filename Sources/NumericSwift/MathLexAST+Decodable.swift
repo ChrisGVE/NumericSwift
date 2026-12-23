@@ -7,10 +7,19 @@
 
 import Foundation
 
-// MARK: - CodingKey for MathLexExpression
+// MARK: - Wire format
+//
+// mathlex 0.4.0 and later writes every node as {"kind": "<Name>", "value": <payload>},
+// without "value" for a node that has no payload. Operators, constants and the other
+// enumerations inside a payload are written the same way: {"kind": "Add"}. An optional
+// "annotations" member is ignored. Reference: docs/WIRE-FORMAT.md in mathlex.
 
-/// Coding keys for all MathLexExpression variants.
-enum MathLexTopKey: String, CodingKey {
+private enum MathLexWireKey: String, CodingKey {
+  case kind, value
+}
+
+/// The `kind` of every MathLexExpression variant.
+enum MathLexNodeKind: String, Decodable {
   case Integer, Float, Variable, Constant
   case Rational, Complex, Quaternion
   case Binary, Unary, Function
@@ -29,24 +38,108 @@ enum MathLexTopKey: String, CodingKey {
   case Relation
 }
 
+/// A node read up to its `kind`, giving access to the payload of that kind only.
+struct MathLexNode {
+  let kind: MathLexNodeKind
+  private let container: KeyedDecodingContainer<MathLexWireKey>
+
+  init(from decoder: Decoder) throws {
+    container = try decoder.container(keyedBy: MathLexWireKey.self)
+    kind = try container.decode(MathLexNodeKind.self, forKey: .kind)
+  }
+
+  func contains(_ kind: MathLexNodeKind) -> Bool {
+    self.kind == kind
+  }
+
+  func decode<T: Decodable>(_ type: T.Type, forKey kind: MathLexNodeKind) throws -> T {
+    assert(self.kind == kind, "the payload belongs to \(self.kind), not \(kind)")
+    return try container.decode(type, forKey: .value)
+  }
+
+  /// The payload, or nil when the node is of another kind or the payload is null.
+  func decodeIfPresent<T: Decodable>(_ type: T.Type, forKey kind: MathLexNodeKind) throws -> T? {
+    guard self.kind == kind else { return nil }
+    return try container.decodeIfPresent(type, forKey: .value)
+  }
+}
+
+/// Decodes an enumeration without payload from its `{"kind": "<RawValue>"}` form.
+private func decodeUnitKind<T: RawRepresentable>(from decoder: Decoder) throws -> T
+where T.RawValue == String {
+  let container = try decoder.container(keyedBy: MathLexWireKey.self)
+  let name = try container.decode(String.self, forKey: .kind)
+  guard let value = T(rawValue: name) else {
+    throw DecodingError.dataCorruptedError(
+      forKey: .kind, in: container, debugDescription: "Unknown \(T.self) \"\(name)\"")
+  }
+  return value
+}
+
+extension BinaryOp {
+  public init(from decoder: Decoder) throws { self = try decodeUnitKind(from: decoder) }
+}
+
+extension UnaryOp {
+  public init(from decoder: Decoder) throws { self = try decodeUnitKind(from: decoder) }
+}
+
+extension InequalityOp {
+  public init(from decoder: Decoder) throws { self = try decodeUnitKind(from: decoder) }
+}
+
+extension LogicalOp {
+  public init(from decoder: Decoder) throws { self = try decodeUnitKind(from: decoder) }
+}
+
+extension RelationOp {
+  public init(from decoder: Decoder) throws { self = try decodeUnitKind(from: decoder) }
+}
+
+extension MathLexConstant {
+  public init(from decoder: Decoder) throws { self = try decodeUnitKind(from: decoder) }
+}
+
+extension LimitDirection {
+  public init(from decoder: Decoder) throws { self = try decodeUnitKind(from: decoder) }
+}
+
+extension SetOp {
+  public init(from decoder: Decoder) throws { self = try decodeUnitKind(from: decoder) }
+}
+
+extension SetRelation {
+  public init(from decoder: Decoder) throws { self = try decodeUnitKind(from: decoder) }
+}
+
+extension NumberSet {
+  public init(from decoder: Decoder) throws { self = try decodeUnitKind(from: decoder) }
+}
+
+extension VectorNotation {
+  public init(from decoder: Decoder) throws { self = try decodeUnitKind(from: decoder) }
+}
+
+extension IndexType {
+  public init(from decoder: Decoder) throws { self = try decodeUnitKind(from: decoder) }
+}
+
 // MARK: - Decodable
 
 extension MathLexExpression {
 
   public init(from decoder: Decoder) throws {
-    // Unit variants arrive as bare JSON strings.
-    if let str = try? decoder.singleValueContainer().decode(String.self) {
-      switch str {
-      case "Nabla":
-        self = .nabla
-        return
-      case "EmptySet":
-        self = .emptySet
-        return
-      default: break
-      }
+    let c = try MathLexNode(from: decoder)
+    // Kinds without a payload.
+    switch c.kind {
+    case .Nabla:
+      self = .nabla
+      return
+    case .EmptySet:
+      self = .emptySet
+      return
+    default: break
     }
-    let c = try decoder.container(keyedBy: MathLexTopKey.self)
     if let result = try Self.decodeLiterals(from: c) {
       self = result
       return
@@ -85,7 +178,7 @@ extension MathLexExpression {
   // MARK: Literals
 
   static func decodeLiterals(
-    from c: KeyedDecodingContainer<MathLexTopKey>
+    from c: MathLexNode
   ) throws -> MathLexExpression? {
     if let v = try c.decodeIfPresent(Int64.self, forKey: .Integer) {
       return .integer(v)
@@ -109,7 +202,7 @@ extension MathLexExpression {
   // MARK: Arithmetic
 
   static func decodeArithmetic(
-    from c: KeyedDecodingContainer<MathLexTopKey>
+    from c: MathLexNode
   ) throws -> MathLexExpression? {
     if c.contains(.Rational) {
       struct P: Decodable { let numerator, denominator: MathLexExpression }
@@ -156,7 +249,7 @@ extension MathLexExpression {
   // MARK: Calculus
 
   static func decodeCalculus(
-    from c: KeyedDecodingContainer<MathLexTopKey>
+    from c: MathLexNode
   ) throws -> MathLexExpression? {
     if c.contains(.Derivative) {
       struct P: Decodable {

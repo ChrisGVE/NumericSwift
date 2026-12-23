@@ -4,7 +4,7 @@
 Computes bit-exact reference interpolated values with scipy.interpolate and
 freezes them as `Tests/NumericSwiftTests/Fixtures/workbench/interp.json`.
 
-Contract (WORKBENCH.md §2/§3/§5), mirroring `integration.py`:
+Contract, mirroring `integration.py`:
 
   * ~100 cases partitioned 10 / 80 / 10 (trivial / hard / edge); the actual
     counts are printed so a thin tier is never silently shipped.

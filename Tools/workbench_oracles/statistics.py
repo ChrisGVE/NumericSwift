@@ -5,8 +5,8 @@ Computes bit-exact reference descriptive statistics with numpy / scipy and
 freezes them as the JSON fixture
 `Tests/NumericSwiftTests/Fixtures/workbench/statistics.json`.
 
-This domain is **single-strategy-per-function correctness** (WORKBENCH.md §4,
-"Single-strategy domains"): each statistic IS a strategy id, the comparison
+This domain is **single-strategy-per-function correctness**:
+each statistic IS a strategy id, the comparison
 scalar is that statistic's output over an input array, and the oracle is the
 matching numpy/scipy reference. The statistics covered here are all exact /
 closed-form, so EVERY case is in-envelope — there are ZERO out-of-envelope

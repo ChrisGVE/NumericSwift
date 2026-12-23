@@ -4,8 +4,7 @@
 Computes bit-exact reference scalars with scikit-learn and freezes them as the
 JSON fixture `Tests/NumericSwiftTests/Fixtures/workbench/cluster.json`.
 
-Mirrors the reference `integration.py` generator. Contract (WORKBENCH.md
-§2/§3/§5):
+Mirrors the reference `integration.py` generator. Contract:
 
   * ~100 cases partitioned 10 / 80 / 10 (trivial / hard / edge); the actual counts
     are printed so a thin tier is never silently shipped.

@@ -5,8 +5,8 @@ Computes bit-exact reference values for Complex arithmetic + transcendental
 functions with Python's `cmath` / native complex arithmetic and freezes them as
 the JSON fixture `Tests/NumericSwiftTests/Fixtures/workbench/complex.json`.
 
-This domain is **single-strategy-per-component correctness** (WORKBENCH.md §4,
-"Single-strategy domains"). A Complex result has TWO components, so each
+This domain is **single-strategy-per-component correctness**.
+A Complex result has TWO components, so each
 operation contributes TWO strategy ids — the real part suffixed `_re` and the
 imaginary part suffixed `_im` (e.g. `cexp_re`, `cexp_im`). The comparison scalar
 for a `*_re` strategy is `result.real`; for `*_im` it is `result.imag`. The

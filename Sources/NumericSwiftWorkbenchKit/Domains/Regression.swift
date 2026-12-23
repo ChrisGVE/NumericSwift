@@ -4,7 +4,7 @@
 //
 //  Per-domain workbench suite: Regression (statsmodels-inspired).
 //
-//  Strategies compared (WORKBENCH.md §4): `ols` (OLS / dgels), `wls` (weighted
+//  Strategies compared: `ols` (OLS / dgels), `wls` (weighted
 //  least squares), `glm` (IRLS, family + canonical link), `arima` (CSS).
 //
 //  ## Comparison scalar
@@ -161,7 +161,7 @@ public func registerRegressionStrategies(into registry: inout StrategyRegistry) 
 /// number of the random designs and the GLM IRLS tolerance. `arima` uses CSS,
 /// which only approximates the exact-likelihood AR coefficient statsmodels
 /// reports, so it carries a wider envelope. Out-of-envelope edge cases are not
-/// accuracy-scored (WORKBENCH.md §5) — only the diagnostic gates them.
+/// accuracy-scored — only the diagnostic gates them.
 @Sendable
 public func makeRegressionEnvelopeRegistry() -> EnvelopeRegistry {
     var reg = EnvelopeRegistry()

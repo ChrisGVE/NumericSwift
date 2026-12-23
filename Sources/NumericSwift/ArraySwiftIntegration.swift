@@ -137,7 +137,7 @@ extension NDArray {
     /// - Returns: The Frobenius norm
     public func norm() -> Double {
         if let matrix = self.toMatrix() {
-            return LinAlg.norm(matrix)
+            return LinAlg.frobeniusNorm(matrix)
         }
         // Fallback for non-2D arrays
         var sumSq = 0.0

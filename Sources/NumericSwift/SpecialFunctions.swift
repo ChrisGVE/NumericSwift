@@ -72,7 +72,7 @@ public func erfcinv(_ x: Double) -> Double {
   return erfinv(1.0 - x)
 }
 
-/// Argument distance from the unit boundary, `1 − |x|`, beyond which ``erfinv``'s
+/// Argument distance from the unit boundary, `1 − |x|`, beyond which ``erfinv(_:)``'s
 /// extreme-tail accuracy degrades below ~8 significant digits.
 ///
 /// For `|x| > 1 − 1e-11` the Winitzki + Halley scheme loses precision in the
@@ -92,12 +92,12 @@ public let erfinvEnvelopeBoundary = 1e-11
 ///
 /// Returns the same value as ``erfinv(_:)`` wrapped in a ``Diagnosed`` so callers
 /// can detect the documented extreme-tail precision loss without parsing the
-/// numeric result. When `|x| > 1 − ``erfinvTailBoundary``` the returned
+/// numeric result. When `|x| > 1 − ``erfinvEnvelopeBoundary``` the returned
 /// ``Diagnosed`` carries an ``NumericDiagnostic/outsideEnvelope(method:reason:)``
 /// — the value is still the best-effort `erfinv`, but it may have fewer than ~8
 /// correct significant digits in this regime.
 ///
-/// In-envelope inputs (`|x| ≤ 1 − ``erfinvTailBoundary```) return an empty
+/// In-envelope inputs (`|x| ≤ 1 − ``erfinvEnvelopeBoundary```) return an empty
 /// diagnostic list and full ~14-digit accuracy.
 ///
 /// - Parameter x: The argument, `x ∈ (−1, 1)`.
