@@ -15,32 +15,27 @@
 //   19.9  — real .matrix → NumericValue.matrix
 //   19.10 — complex .matrix → NumericValue.complexMatrix
 //   19.11 — nested literals (complex elements inside .vector inside .matrix)
-//   19.12 — fallback-parser bracket limitation documented (see PARSER-SCOPE NOTE)
+//   19.12 — parser scope of bracket literals (see PARSER-SCOPE NOTE)
 //   19.13 — nodeLabel coverage (no unsupportedNode for handled node kinds)
 //   19.14 — conditional-compilation note: tests use direct AST construction;
 //            mathlex gating not needed on the default build
 //   19.15 — scalar/complex literal node direct-AST tests
 //   19.16 — real vector/matrix literal direct-AST tests
 //   19.17 — complex vector/matrix literal direct-AST tests
-//   19.18 — default-build parseError + imaginary-literal regression
+//   19.18 — imaginary-literal regression (bracket parsing: BracketLiteralTests)
 //   19.19 — frozen-snapshot parity for literal-node corpus
 //
 // ## PARSER-SCOPE NOTE (§4.9 / ARCH-01)
 //
-// On the default build (no `NUMERICSWIFT_INCLUDE_MATHLEX=1`) the pure-Swift
-// fallback parser has NO bracket tokenizer and cannot parse `[1,2,3]` or
-// `[[1,2],[3,4]]`. Attempting to do so results in `MathExprError.parseError`
-// from the parser — NOT from the evaluator. This is by design: the evaluator
-// handles `.vector` / `.matrix` AST nodes correctly; the nodes simply cannot
-// be produced by the default parser.
+// Both parsers read bracket literals such as `[1,2,3]` and `[[1,2],[3,4]]` since
+// #27; `BracketLiteralTests` covers that path from text to value.
 //
 // Imaginary literals such as `2i` ARE supported by the fallback tokenizer
 // (MathExpr.parse handles the `i` suffix) and continue to work unchanged.
 //
 // Test approach: construct `.vector` / `.matrix` AST nodes directly in Swift
 // and feed them to `MathExpr.evaluateUnified` — this verifies the evaluator
-// logic independently of which parser is active. The parse-level limitation
-// is covered by `testDefaultBuildBracketLiteralYieldsParseError` below.
+// logic independently of which parser is active.
 //
 // Licensed under the Apache License, Version 2.0.
 //
@@ -651,35 +646,13 @@ final class UnifiedEvaluatorLiteralTests: XCTestCase {
         XCTAssertEqual(cm.imag[3], -1.0, accuracy: 1e-15)
     }
 
-    // MARK: - Subtask 19.18: Default-build parseError + imaginary-literal regression
-
-    /// Bracket literals cannot be parsed on the default build.
-    ///
-    /// The pure-Swift fallback parser has no bracket tokenizer, so `[1,2,3]`
-    /// and `[[1,2],[3,4]]` yield `MathExprError.parseError`. This is correct
-    /// and expected — matrices flow in via the `values:` dictionary on the
-    /// default build, or via mathlex AST nodes when mathlex is enabled.
-    func testDefaultBuildBracketLiteralYieldsParseError() {
-        let bracketExpressions = ["[1,2,3]", "[[1,2],[3,4]]", "[i, 0]"]
-        for expr in bracketExpressions {
-            XCTAssertThrowsError(
-                try MathExpr.parse(expr),
-                "Expected parseError for bracket expression '\(expr)' on default build"
-            ) { err in
-                guard case .parseError = err as? MathExprError else {
-                    XCTFail("Expected .parseError for '\(expr)', got \(err)")
-                    return
-                }
-            }
-        }
-    }
+    // MARK: - Subtask 19.18: Imaginary-literal regression
 
     /// Imaginary literals ARE supported by the fallback tokenizer.
     ///
     /// Expressions using the `i` suffix (e.g., `2i`, `3.5i`) or the constant
     /// `i` must parse and evaluate correctly on the default build. This is a
-    /// regression guard: the bracket limitation must not affect imaginary
-    /// literal support.
+    /// regression guard for imaginary literals.
     func testImaginaryLiteralRegressionDefaultBuild() throws {
         // "2*i" parses as: multiply(2, constant(i)) → .complex(0+2i)
         let ast = try MathExpr.parse("2*i")

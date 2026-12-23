@@ -85,9 +85,9 @@ let ast = try MathExpr.parse("sin(x) + cos(x)")
 let ast2 = try MathExpr.parseLatex(#"\frac{x^2}{2}"#)
 ```
 
-`MathExpr.parse` has no bracket literals; only `parseLatex`, on the MathLex build, emits
-`.vector` and `.matrix` literal AST nodes, from LaTeX matrix environments. On the default build,
-matrix values are supplied via the `values:` dictionary instead, and the evaluator handles them identically.
+`MathExpr.parse` reads bracket literals on both builds: `[1, 2, 3]` is a vector and
+`[[1, 2], [3, 4]]` a matrix. `parseLatex`, on the MathLex build, also reads LaTeX matrix
+environments. Matrix values can be supplied via the `values:` dictionary as well.
 
 ## Error Surface
 

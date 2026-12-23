@@ -13,6 +13,7 @@
 //    - Unary minus (emits `.unary(.neg, x)`, MathLex shape) / unary plus (no-op)
 //    - Function calls: name(arg, ...) for all functions supported by evalFunction
 //    - Parentheses
+//    - Bracket literals: [a, b] is a vector, [[a, b], [c, d]] a matrix
 //
 //  LaTeX parsing is NOT supported — MathExpr.parseLatex() requires the MathLex backend.
 //
@@ -33,6 +34,8 @@ private enum FBToken: Equatable {
   case op(String)
   case lparen
   case rparen
+  case lbracket
+  case rbracket
   case comma
 }
 
@@ -68,6 +71,7 @@ enum MathExprFallbackParser {
   fileprivate static func tokenize(_ expression: String) throws -> [FBToken] {  // swiftlint:disable:this function_body_length
     var tokens: [FBToken] = []
     var idx = expression.startIndex
+    var bracketDepth = 0
 
     while idx < expression.endIndex {
       let ch = expression[idx]
@@ -97,6 +101,19 @@ enum MathExprFallbackParser {
         continue
       case ")":
         tokens.append(.rparen)
+        idx = expression.index(after: idx)
+        continue
+      case "[":
+        bracketDepth += 1
+        guard bracketDepth <= maxBracketDepth else {
+          throw MathExprError.parseError("bracket literals are nested too deeply")
+        }
+        tokens.append(.lbracket)
+        idx = expression.index(after: idx)
+        continue
+      case "]":
+        bracketDepth -= 1
+        tokens.append(.rbracket)
         idx = expression.index(after: idx)
         continue
       case ",":
@@ -233,14 +250,18 @@ enum MathExprFallbackParser {
   // run of unary minuses (`--x`) nests outermost-last.
   private static let rightAssociative: Set<String> = ["^", "u-"]
 
+  /// Parse a run of tokens: a whole expression, or one element of a bracket literal.
   // swiftlint:disable:next cyclomatic_complexity function_body_length
-  fileprivate static func parse(_ tokens: [FBToken]) throws -> MathLexExpression {
+  fileprivate static func parse(_ tokens: ArraySlice<FBToken>) throws -> MathLexExpression {
     var output: [MathLexExpression] = []
     var operators: [FBToken] = []
     var argCounts: [Int] = []
     var prev: FBToken? = nil
 
-    for token in tokens {
+    var position = tokens.startIndex
+    while position < tokens.endIndex {
+      let token = tokens[position]
+      position += 1
       switch token {
       case .integer(let n):
         output.append(.integer(n))
@@ -257,6 +278,17 @@ enum MathExprFallbackParser {
 
       case .variable(let name):
         output.append(.variable(name))
+
+      case .lbracket:
+        // A literal is a single operand: parse it whole and continue after its `]`.
+        let close = try closingBracket(in: tokens, openedAt: position - 1)
+        output.append(try parseBracketLiteral(tokens[position..<close]))
+        position = close + 1
+        prev = .rbracket
+        continue
+
+      case .rbracket:
+        throw MathExprError.parseError("unmatched bracket ']'")
 
       case .function:
         operators.append(token)
@@ -360,6 +392,92 @@ enum MathExprFallbackParser {
     return result
   }
 
+  // MARK: - Bracket literals
+
+  /// Deepest nesting of bracket literals, e.g. through calls inside elements
+  /// (`[det([[1, 2], [3, 4]]), 5]`). Each level recurses into `parse`, so the
+  /// limit, checked by the tokenizer, keeps hostile input from exhausting the stack.
+  private static let maxBracketDepth = 64
+
+  /// Index of the `]` that closes the `[` at `open`.
+  ///
+  /// Parentheses are tracked too, so that `[1, 2)` and `[(1, 2]` are errors.
+  private static func closingBracket(
+    in tokens: ArraySlice<FBToken>, openedAt open: Int
+  ) throws -> Int {
+    var expectedClosers: [FBToken] = []
+    for index in open..<tokens.endIndex {
+      switch tokens[index] {
+      case .lbracket: expectedClosers.append(.rbracket)
+      case .lparen: expectedClosers.append(.rparen)
+      case .rbracket, .rparen:
+        guard expectedClosers.popLast() == tokens[index] else {
+          throw MathExprError.parseError("mismatched brackets and parentheses")
+        }
+        if expectedClosers.isEmpty { return index }
+      default: break
+      }
+    }
+    throw MathExprError.parseError("unmatched bracket '['")
+  }
+
+  /// Parse the tokens between `[` and `]`.
+  ///
+  /// A literal whose elements are all bracket literals is a matrix with one row
+  /// per element; otherwise it is a vector. The rules match mathlex: empty
+  /// literals, rows of different lengths, rows mixed with plain elements, and
+  /// more than two levels of brackets are errors.
+  private static func parseBracketLiteral(
+    _ contents: ArraySlice<FBToken>
+  ) throws -> MathLexExpression {
+    let elements = try splitElements(contents).map { element -> MathLexExpression in
+      guard !element.isEmpty else {
+        throw MathExprError.parseError("missing element in bracket literal")
+      }
+      return try parse(element)
+    }
+
+    var rows: [[MathLexExpression]] = []
+    for element in elements {
+      switch element {
+      case .vector(let row): rows.append(row)
+      case .matrix:
+        throw MathExprError.parseError("bracket literals nest at most two levels deep")
+      default: break
+      }
+    }
+    if rows.isEmpty { return .vector(elements) }
+    guard rows.count == elements.count else {
+      throw MathExprError.parseError("every row of a matrix literal must be a bracketed list")
+    }
+    for (index, row) in rows.enumerated() where row.count != rows[0].count {
+      throw MathExprError.parseError(
+        "inconsistent matrix row lengths: row 0 has \(rows[0].count) columns, "
+          + "row \(index) has \(row.count) columns")
+    }
+    return .matrix(rows)
+  }
+
+  /// Split the contents of a literal at the commas that are not inside a nested
+  /// bracket or parenthesis.
+  private static func splitElements(_ contents: ArraySlice<FBToken>) -> [ArraySlice<FBToken>] {
+    var elements: [ArraySlice<FBToken>] = []
+    var start = contents.startIndex
+    var depth = 0
+    for index in contents.indices {
+      switch contents[index] {
+      case .lbracket, .lparen: depth += 1
+      case .rbracket, .rparen: depth -= 1
+      case .comma where depth == 0:
+        elements.append(contents[start..<index])
+        start = index + 1
+      default: break
+      }
+    }
+    elements.append(contents[start...])
+    return elements
+  }
+
   // MARK: - Pop operator helper
 
   fileprivate static func popOp(
@@ -403,7 +521,7 @@ enum MathExprFallbackParser {
   /// Parse an expression string into a MathLexExpression AST.
   static func parseExpression(_ expression: String) throws -> MathLexExpression {
     let tokens = try tokenize(expression)
-    return try parse(tokens)
+    return try parse(tokens[...])
   }
 
   // MARK: - Find variables (AST walk, no mathlex needed)
