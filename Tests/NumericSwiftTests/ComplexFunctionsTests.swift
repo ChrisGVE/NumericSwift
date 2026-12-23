@@ -15,6 +15,8 @@
 //    asin(2)   = π/2 - i·ln(2+√3)
 //  Branch: fix/issue-19-coverage  Refs #19
 //
+//  Licensed under the Apache License, Version 2.0.
+//
 
 import XCTest
 @testable import NumericSwift

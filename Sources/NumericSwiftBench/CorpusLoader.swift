@@ -9,6 +9,8 @@
 // mirroring exactly how LegacySnapshotGeneratorTests and ParityCorpusTests
 // locate the fixture. This ensures the bench always reads the committed
 // snapshot and never silently falls back to a stale or missing file.
+//
+// Licensed under the Apache License, Version 2.0.
 
 import Foundation
 

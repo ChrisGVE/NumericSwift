@@ -9,6 +9,8 @@
 //  Oracle: numpy 1.x  (numpy.round, numpy.sign, numpy.clip, numpy.sqrt, etc.)
 //  Branch: fix/issue-19-coverage  Refs #19
 //
+//  Licensed under the Apache License, Version 2.0.
+//
 
 import XCTest
 @testable import NumericSwift

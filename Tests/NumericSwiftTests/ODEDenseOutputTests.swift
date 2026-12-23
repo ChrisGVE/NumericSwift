@@ -17,6 +17,8 @@
 //  tighter tolerances used here; higher-order continuous-extension interpolants
 //  can and must.
 //
+//  Licensed under the Apache License, Version 2.0.
+//
 
 import XCTest
 @testable import NumericSwift

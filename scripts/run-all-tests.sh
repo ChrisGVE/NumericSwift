@@ -1,4 +1,5 @@
 #!/bin/bash
+# Licensed under the Apache License, Version 2.0.
 #
 # run-all-tests.sh
 #

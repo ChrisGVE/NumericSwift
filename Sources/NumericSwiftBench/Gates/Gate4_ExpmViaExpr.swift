@@ -31,6 +31,8 @@
 //   The parser-available function name is "exp", not "expm". The function
 //   registry in NumericDispatch+FunctionRegistry routes exp(matrix) → LinAlg.expm
 //   via the Group-B handler in NumericDispatch+FunctionDispatchers.
+//
+// Licensed under the Apache License, Version 2.0.
 
 import Foundation
 import NumericSwift

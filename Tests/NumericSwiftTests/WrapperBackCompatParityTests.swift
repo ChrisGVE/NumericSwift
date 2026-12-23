@@ -43,6 +43,8 @@
 //     • All MathExprError cases stable (variant + description) — LuaSwift may
 //       surface these messages to Lua error handlers
 //   Any change to the above breaks LuaSwift without notice. This test is the gate.
+//
+// Licensed under the Apache License, Version 2.0.
 
 import Foundation
 import XCTest

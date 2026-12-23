@@ -18,6 +18,8 @@
 //
 // Only the scalar and complex corpus segments are exercised here; the
 // linAlg segment is covered by the existing UnifiedEvaluatorTests suite.
+//
+// Licensed under the Apache License, Version 2.0.
 
 import Foundation
 import XCTest

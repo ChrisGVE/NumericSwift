@@ -18,6 +18,8 @@
 //  `*Diagnosed` overload returns the SAME best-effort value as its bare twin and
 //  only adds the diagnostic.
 //
+//  Licensed under the Apache License, Version 2.0.
+//
 import XCTest
 
 @testable import NumericSwift

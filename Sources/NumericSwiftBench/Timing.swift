@@ -12,6 +12,8 @@
 //   • Measurement: caller specifies how many recorded samples to collect.
 //   • Aggregation: median is used rather than mean so that a single OS
 //     preemption spike cannot skew the reported time.
+//
+// Licensed under the Apache License, Version 2.0.
 
 import Foundation
 
