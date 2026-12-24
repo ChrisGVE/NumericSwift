@@ -30,6 +30,12 @@
 //  makes an unnecessary defensive copy (even one that preserves values) will fork
 //  the buffer and produce a different `baseAddress`, causing these tests to fail.
 //
+//  That holds where the OUTPUT is compared with the input: pass-through, wrapping,
+//  and accessors. Where an operation computes a new matrix, comparing a `let`
+//  operand with itself cannot fail, and a temporary copy inside the operation is
+//  not visible from here. Those tests guard the opposite fault: a result that
+//  shares storage with an operand, or an operand whose elements changed.
+//
 //  ## Exclusivity and ARC-timing safety
 //
 //  All operand arrays are bound with `let` (never `var`) and the `baseAddress`
@@ -228,11 +234,18 @@ final class CoWIdentityTests: XCTestCase {
     // MARK: - Variable pass-through: parameterised sizes
 
     /// Repeats the real-matrix buffer-identity check across representative sizes
-    /// (1×1, small, medium, large) to confirm the zero-copy property is
-    /// independent of matrix dimensions.
+    /// (1×1, small, medium, large, row and column vectors) to confirm the
+    /// zero-copy property is independent of matrix dimensions.
+    ///
+    /// Each shape runs several times, and `withExtendedLifetime` keeps the input
+    /// alive until both addresses are taken. Without it, an optimised build could
+    /// free the input early and a copy could land on the same address.
     func testMatrixVariablePassThroughIdentityAcrossSizes() throws {
         let sizes: [(rows: Int, cols: Int)] = [
             (1, 1),    // 1×1 — coercion boundary
+            (1, 5),    // row vector
+            (5, 1),    // column vector (cols == 1)
+            (2, 2),
             (3, 3),    // small square
             (10, 10),  // medium square
             (50, 50),  // large (within soft cap)
@@ -243,17 +256,18 @@ final class CoWIdentityTests: XCTestCase {
             let data  = (0..<count).map { Double($0) }
             let input = LinAlg.Matrix(rows: rows, cols: cols, data: data)
 
-            let addrBefore = input.data.withUnsafeBufferPointer { $0.baseAddress }
+            for run in 1...20 {
+                try withExtendedLifetime(input) {
+                    let addrBefore = input.data.withUnsafeBufferPointer { $0.baseAddress }
+                    let output = try MathExpr.evaluateUnified(
+                        .variable("M"),
+                        values: ["M": .matrix(input)]).asMatrixThrowing()
+                    let addrAfter = output.data.withUnsafeBufferPointer { $0.baseAddress }
 
-            let result = try MathExpr.evaluateUnified(
-                .variable("M"),
-                values: ["M": .matrix(input)])
-            let output = try result.asMatrixThrowing()
-
-            let addrAfter = output.data.withUnsafeBufferPointer { $0.baseAddress }
-
-            XCTAssertEqual(addrBefore, addrAfter,
-                "Matrix (\(rows)×\(cols)) variable pass-through must not copy the .data buffer")
+                    XCTAssertEqual(addrBefore, addrAfter,
+                        "Matrix (\(rows)×\(cols)), run \(run): pass-through must not copy the .data buffer")
+                }
+            }
         }
     }
 
@@ -333,6 +347,74 @@ final class CoWIdentityTests: XCTestCase {
             "Result of matrix÷scalar must have its own buffer")
     }
 
+    /// matrix + matrix reads both operands and allocates one result. The result
+    /// must share storage with neither operand, or writing to it could reach them.
+    func testMatrixAddResultSharesStorageWithNeitherOperand() throws {
+        let left  = LinAlg.Matrix(rows: 2, cols: 2, data: [1.0, 2.0, 3.0, 4.0])
+        let right = LinAlg.Matrix(rows: 2, cols: 2, data: [10.0, 20.0, 30.0, 40.0])
+
+        let output = try NumericDispatch.applyBinary(
+            .add, lhs: .matrix(left), rhs: .matrix(right)).asMatrixThrowing()
+
+        let addrLeft   = left.data.withUnsafeBufferPointer { $0.baseAddress }
+        let addrRight  = right.data.withUnsafeBufferPointer { $0.baseAddress }
+        let addrResult = output.data.withUnsafeBufferPointer { $0.baseAddress }
+
+        XCTAssertNotEqual(addrResult, addrLeft, "matrix+matrix result must not alias the left operand")
+        XCTAssertNotEqual(addrResult, addrRight, "matrix+matrix result must not alias the right operand")
+        XCTAssertEqual(output.data, [11.0, 22.0, 33.0, 44.0])
+        XCTAssertEqual(left.data, [1.0, 2.0, 3.0, 4.0], "left operand must keep its elements")
+        XCTAssertEqual(right.data, [10.0, 20.0, 30.0, 40.0], "right operand must keep its elements")
+    }
+
+    // MARK: - Functions that only read their matrix argument
+
+    /// `det` factorises with LAPACK, which overwrites the array it is given, so the
+    /// library must hand it a copy. `trace` only reads. Neither may change the
+    /// operand's elements or storage.
+    func testReadOnlyFunctionsLeaveOperandUntouched() throws {
+        let elements = [4.0, 3.0, 6.0, 3.0]
+        let input    = LinAlg.Matrix(rows: 2, cols: 2, data: elements)
+        let addrBefore = input.data.withUnsafeBufferPointer { $0.baseAddress }
+
+        for (name, expected) in [("trace", 7.0), ("det", -6.0)] {
+            let result = try NumericDispatch.applyFunction(name, args: [.matrix(input)])
+            guard case .scalar(let value) = result else {
+                XCTFail("\(name) must return a scalar, got \(result)")
+                continue
+            }
+            XCTAssertEqual(value, expected, accuracy: 1e-12, name)
+
+            let addrAfter = input.data.withUnsafeBufferPointer { $0.baseAddress }
+            XCTAssertEqual(addrBefore, addrAfter, "\(name) must not reallocate its operand")
+            XCTAssertEqual(input.data, elements, "\(name) must not write into its operand")
+        }
+    }
+
+    // MARK: - Negative control through the evaluator
+
+    /// A pass-through result shares the input's buffer; writing to it must fork the
+    /// buffer and leave the input alone. This shows that the address comparison used
+    /// above does detect a copy made after an evaluation.
+    func testMutatingPassThroughResultCopiesAndLeavesInputIntact() throws {
+        let elements = [1.0, 2.0, 3.0, 4.0]
+        let input    = LinAlg.Matrix(rows: 2, cols: 2, data: elements)
+
+        var output = try MathExpr.evaluateUnified(
+            .variable("M"), values: ["M": .matrix(input)]).asMatrixThrowing()
+
+        let addrInput  = input.data.withUnsafeBufferPointer { $0.baseAddress }
+        let addrShared = output.data.withUnsafeBufferPointer { $0.baseAddress }
+        XCTAssertEqual(addrInput, addrShared, "before the write, result and input share one buffer")
+
+        output[0, 0] = 99.0
+
+        let addrForked = output.data.withUnsafeBufferPointer { $0.baseAddress }
+        XCTAssertNotEqual(addrInput, addrForked, "the write must give the result its own buffer")
+        XCTAssertEqual(output.data, [99.0, 2.0, 3.0, 4.0])
+        XCTAssertEqual(input.data, elements, "the write must not reach the input")
+    }
+
     // MARK: - 1×1 matrix→scalar coercion: source buffer unchanged
 
     /// When the evaluator coerces a 1×1 matrix result to `.scalar` (§4.3a),
@@ -359,9 +441,7 @@ final class CoWIdentityTests: XCTestCase {
             XCTAssertEqual(v, 1764.0, accuracy: 1e-10,
                 "1×1 matmul result must be the correct scalar value")
         default:
-            // If result is matrix(1×1) rather than scalar, coercion did not fire;
-            // still check the input buffer — the CoW claim stands either way.
-            break
+            XCTFail("1×1 matmul result must be coerced to .scalar, got \(result)")
         }
     }
 
