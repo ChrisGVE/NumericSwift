@@ -19,6 +19,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `MathExpr.findVariables(in:)` and `MathExpr.substitute(_:with:)` look inside vector, matrix, dot
   product, determinant, trace, rank, conjugate transpose, and inverse nodes. They skipped them,
   which affected expressions parsed by MathLex.
+- The conjugate transpose of a real matrix in an expression respects
+  `LinAlg.maxEvaluatorMatrixElements`, as that of a complex matrix did.
+- The documentation of `erfinv` states its measured precision. It claimed about 15 digits
+  everywhere; close to ±1 there are fewer.
 
 ## [0.3.1] - 2026-06-19
 
