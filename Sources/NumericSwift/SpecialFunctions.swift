@@ -27,7 +27,7 @@ public func erfc(_ x: Double) -> Double {
 /// Returns y such that erf(y) = x. Domain: x ∈ (-1, 1)
 ///
 /// Uses Winitzki approximation for initial guess followed by Halley refinement.
-/// The relative error against SciPy is below 1e-14 up to `|x| = 0.9999` and grows
+/// The relative error against SciPy is below 5e-14 up to `|x| = 0.9999` and grows
 /// towards ±1, where `1 − |x|` has few digits left: about 1e-13 at `1 − 1e-6`,
 /// 1e-9 at `1 − 1e-10` and 1e-6 at `1 − 1e-12`. See ``erfinvDiagnosed(_:)``.
 public func erfinv(_ x: Double) -> Double {
@@ -100,7 +100,7 @@ public let erfinvEnvelopeBoundary = 1e-11
 /// correct significant digits in this regime.
 ///
 /// In-envelope inputs (`|x| ≤ 1 − ``erfinvEnvelopeBoundary```) return an empty
-/// diagnostic list; their relative error is below 1e-7, and below 1e-14 up to
+/// diagnostic list; their relative error is below 2e-7, and below 5e-14 up to
 /// `|x| = 0.9999`.
 ///
 /// - Parameter x: The argument, `x ∈ (−1, 1)`.
