@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `MathExpr.parse` reads bracket literals: `[1, 2, 3]` is a vector and `[[1, 2], [3, 4]]` a matrix.
+  With the MathLex parser this needs a mathlex version after 0.4.2 (#27).
+
+### Fixed
+
+- `dot(u, v)` works in expressions without MathLex, as documented. It threw `unknownFunction`;
+  only the name `dotProduct` was registered.
+- `MathExpr.findVariables(in:)` and `MathExpr.substitute(_:with:)` look inside vector, matrix, dot
+  product, determinant, trace, rank, conjugate transpose, and inverse nodes. They skipped them,
+  which affected expressions parsed by MathLex.
+
 ## [0.3.1] - 2026-06-19
 
 Documentation brought up to date with 0.3.0, plus fixes for defects found in that release.

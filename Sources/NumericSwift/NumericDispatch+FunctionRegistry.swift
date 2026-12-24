@@ -350,7 +350,7 @@ extension NumericDispatch {
                 try applyCdetCinv(n, args: args)
             }
         }
-        for name in ["dotProduct", "hadamard", "elementDiv"] {
+        for name in ["dot", "dotProduct", "hadamard", "elementDiv"] {
             r[name] = FunctionDescriptor(arityMin: 2, arityMax: 2) { n, args in
                 try applyMultiArgFunction(n, args: args)
             }

@@ -199,13 +199,20 @@ let det  = try MathExpr.evaluateUnified(try MathExpr.parse("det(A)"), values: ["
 // det == .scalar(-2.0)
 ```
 
-### No Bracket Literals
+### Bracket Literals
 
-`MathExpr.parse(_:)` has **no bracket literals**, with or without the MathLex backend. Expressions such as `[1, 2, 3]` or `[[1, 2], [3, 4]]` throw `MathExprError.parseError`.
+`MathExpr.parse(_:)` reads bracket literals, with or without the MathLex backend:
 
-- On the default build, matrix values enter the pipeline through the `values:` binding dictionary (as shown above).
-- With the opt-in MathLex Rust backend (`NUMERICSWIFT_INCLUDE_MATHLEX=1`), `MathExpr.parseLatex(_:)` reads LaTeX matrix environments such as `pmatrix`.
-- **Imaginary literals are not affected** — expressions such as `2*i`, `3.5*i`, and `1 + 2*i` parse and evaluate correctly on the default build.
+```swift
+let ast = try MathExpr.parse("[[1, 0], [0, 2]] * [x, 3]")
+let result = try MathExpr.evaluateUnified(ast, values: ["x": .scalar(5)])
+// result == .matrix, 2×1: [5, 6]
+```
+
+- `[1, 2, 3]` is a vector, evaluated as a 3×1 column matrix. `[[1, 2, 3]]` is a 1×3 matrix.
+- Elements are full expressions. A complex element makes the result a `.complexMatrix`.
+- Empty literals, rows of different lengths, rows mixed with plain elements, and more than two levels of brackets throw `MathExprError.parseError`.
+- With the opt-in MathLex Rust backend (`NUMERICSWIFT_INCLUDE_MATHLEX=1`), `MathExpr.parseLatex(_:)` also reads LaTeX matrix environments such as `pmatrix`.
 
 ### Legacy Wrappers
 
