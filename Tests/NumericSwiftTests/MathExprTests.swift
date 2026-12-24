@@ -9,6 +9,39 @@ import XCTest
 
 final class MathExprTests: XCTestCase {
 
+    // MARK: - Minus after an operator
+
+    /// A prefix minus has no left operand, so it must not close the operators
+    /// before it. `5*2^-1` was read as `-((5*2)^1)`, and `2^-1` was an error.
+    func testMinusAfterAnOperator() throws {
+        let cases: [(expression: String, expected: Double)] = [
+            ("2^-1", 0.5),
+            ("5*2^-1", 2.5),
+            ("3+2^-1", 3.5),
+            ("1-2^-2*4", 0),
+            ("2^-1^2", 0.5),        // 2^(-(1^2))
+            ("2^-2^2", 0.0625),     // 2^(-(2^2))
+            ("2^-x*8", 2),
+            ("2^-(1+1)*8", 2),
+            ("10*2^--1", 20),
+            ("2^-abs(0-1)*3", 1.5),
+            ("8/2^-1", 16),
+            // Unchanged readings
+            ("-2^2", -4),
+            ("2*-3", -6),
+            ("6/-2", -3),
+            ("1+-2*3", -5),
+            ("2*-3^2", -18),
+            ("--3", 3),
+            ("-2*3+10", 4),
+            ("2^3^2", 512),
+        ]
+        for (expression, expected) in cases {
+            let value = try MathExpr.evaluate(MathExpr.parse(expression), variables: ["x": 2])
+            XCTAssertEqual(value, expected, accuracy: 1e-12, expression)
+        }
+    }
+
   // MARK: - Parser Tests
 
   func testParseNumber() throws {
