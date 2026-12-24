@@ -66,6 +66,22 @@ final class NumericDispatchSoftCapCoverageTests: XCTestCase {
     }
 
     // -------------------------------------------------------------------------
+    // MARK: - Conjugate transpose of a real matrix
+    // -------------------------------------------------------------------------
+
+    /// The complex case checks the cap before it allocates; the real case must too.
+    func testConjugateTransposeOfRealMatrixOverSoftCapThrows() throws {
+        let matrix = LinAlg.Matrix(rows: 2, cols: 3, data: [1, 2, 3, 4, 5, 6])
+        try LinAlg.setMaxEvaluatorMatrixElements(5)
+
+        XCTAssertThrowsError(try UnifiedEvaluatorMatrix.evalConjugateTranspose(.matrix(matrix))) { error in
+            guard case E.invalidParameter = error else {
+                return XCTFail("expected LinAlgError.invalidParameter, got \(error)")
+            }
+        }
+    }
+
+    // -------------------------------------------------------------------------
     // MARK: - Helpers
     // -------------------------------------------------------------------------
 
