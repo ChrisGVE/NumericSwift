@@ -248,9 +248,9 @@ enum MathExprFallbackParser {
     "u-": 2,  // unary minus: prefix, binds below `^` so `-x^2` == `-(x^2)`
     "^": 3,
   ]
-  // `^` is right-associative; `u-` is a right-associative prefix operator so a
-  // run of unary minuses (`--x`) nests outermost-last.
-  private static let rightAssociative: Set<String> = ["^", "u-"]
+  // `u-` is a prefix operator: it is pushed without closing anything, so a run of
+  // unary minuses (`--x`) nests outermost-last. Only binary operators are looked up here.
+  private static let rightAssociative: Set<String> = ["^"]
 
   /// Parse a run of tokens: a whole expression, or one element of a bracket literal.
   // swiftlint:disable:next cyclomatic_complexity function_body_length
@@ -319,7 +319,6 @@ enum MathExprFallbackParser {
           }
         }
 
-        var opStr = opStrRaw
         if isUnary {
           if opStrRaw == "+" {
             // unary "+" is a no-op
@@ -328,19 +327,23 @@ enum MathExprFallbackParser {
           }
           // unary "-" → dedicated prefix operator emitting `.unary(.neg, x)`,
           // matching the MathLex AST shape (not `.binary(.sub, 0, x)`).
-          opStr = "u-"
+          // It has no left operand, so it must not close the operators before it:
+          // in `5*2^-1` the `^` and `*` still wait for their right operand.
+          operators.append(.op("u-"))
+          prev = token
+          continue
         }
 
-        let p1 = precedence[opStr] ?? 0
+        let p1 = precedence[opStrRaw] ?? 0
         while let top = operators.last {
           guard case .op(let topOp) = top else { break }
           let p2 = precedence[topOp] ?? 0
           let shouldPop =
-            rightAssociative.contains(opStr) ? p1 < p2 : p1 <= p2
+            rightAssociative.contains(opStrRaw) ? p1 < p2 : p1 <= p2
           if !shouldPop { break }
           try popOp(&operators, &output)
         }
-        operators.append(.op(opStr))
+        operators.append(.op(opStrRaw))
 
       case .lparen:
         // If previous token was a variable, convert it to a function call

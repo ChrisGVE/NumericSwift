@@ -132,11 +132,13 @@ enum UnifiedEvaluatorMatrix {
     ///
     /// - Parameter operand: The already-evaluated matrix operand.
     /// - Returns: `.matrix` (real input) or `.complexMatrix` (complex input).
-    /// - Throws: `MathExprError.invalidArguments` if `operand` is scalar or complex scalar.
+    /// - Throws: `MathExprError.invalidArguments` if `operand` is scalar or complex scalar;
+    ///   `LinAlgError.invalidParameter` if the result exceeds the soft cap.
     static func evalConjugateTranspose(_ operand: NumericValue) throws -> NumericValue {
         switch operand {
         case .matrix(let m):
             // Real transpose is its own conjugate transpose.
+            try LinAlg.checkSoftCap(rows: m.cols, cols: m.rows)
             return .matrix(m.T)
 
         case .complexMatrix(let cm):
