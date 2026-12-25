@@ -51,6 +51,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   axis, and the angle lost digits.
 - `quad` with its limits in reverse order returns the negative of the integral in order. It stopped
   after one step and gave a wrong value.
+- `bfgs` does not report success when the gradient is NaN or the objective is not finite.
 - The conjugate transpose of a real matrix in an expression respects
   `LinAlg.maxEvaluatorMatrixElements`, as that of a complex matrix did.
 - The documentation of `erfinv` states its measured precision. It claimed about 15 digits

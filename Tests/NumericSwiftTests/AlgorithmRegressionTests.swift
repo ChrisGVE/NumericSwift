@@ -99,4 +99,23 @@ final class AlgorithmRegressionTests: XCTestCase {
       quad({ exp(-$0 * $0) }, .infinity, -.infinity).value, -1.7724538509055159, accuracy: 1e-9)
     XCTAssertEqual(quad(sineSquared, 2, 2).value, 0)
   }
+
+  // MARK: - BFGS (scipy.optimize.minimize)
+
+  func testBFGSDoesNotReportSuccessWithoutAFiniteResult() {
+    for value in [Double.nan, .infinity, -.infinity] {
+      XCTAssertFalse(bfgs({ $0[0] * $0[0] }, x0: [1], grad: { _ in [value] }).success, "gradient")
+      XCTAssertFalse(bfgs({ _ in value }, x0: [1], grad: { _ in [0] }).success, "objective")
+    }
+    // NaN next to a finite component, which hid it from the norm.
+    XCTAssertFalse(bfgs({ $0[0] * $0[0] }, x0: [0, 1], grad: { _ in [0, .nan] }).success)
+    XCTAssertFalse(bfgs({ log($0[0]) }, x0: [-1]).success, "no gradient given")
+  }
+
+  func testBFGSStartsFromAnInfiniteObjective() {
+    let result = bfgs(
+      { $0[0] > 3 ? .infinity : $0[0] * $0[0] }, x0: [4], grad: { [2 * $0[0]] })
+    XCTAssertTrue(result.success)
+    XCTAssertEqual(result.x[0], 0, accuracy: 1e-5)
+  }
 }

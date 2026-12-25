@@ -23,7 +23,7 @@ public struct BFGSResult {
   public let njev: Int
   /// Number of iterations.
   public let nit: Int
-  /// Whether optimization converged.
+  /// Whether optimization converged, to a finite value of the objective.
   public let success: Bool
 
   public init(
@@ -53,7 +53,8 @@ public struct BFGSResult {
 ///     (h = 1e-8) are used.
 ///   - maxIter: Maximum number of iterations (default 200).
 ///   - gtol: Gradient ∞-norm tolerance for convergence (default 1e-5).
-/// - Returns: ``BFGSResult`` containing the solution and diagnostics.
+/// - Returns: ``BFGSResult`` containing the solution and diagnostics. `success` is false when
+///   the objective or the gradient is not finite where the search ends.
 public func bfgs(
   _ f: @escaping ([Double]) -> Double,
   x0: [Double],
@@ -88,8 +89,13 @@ public func bfgs(
   }
 
   for _ in 0..<maxIter {
+    // There is no way down from a gradient that is not finite, or from NaN or -∞. (From +∞
+    // there may be: the first step can lead into the domain of f.)
+    guard g.allSatisfy(\.isFinite), !fVal.isNaN, fVal != -.infinity else { break }
+
     // Convergence check: ‖g‖∞ < gtol
     if bfgsInfNorm(g) < gtol {
+      guard fVal.isFinite else { break }
       return BFGSResult(
         x: x, fun: fVal, nfev: nfev, njev: njev, nit: nit, success: true
       )
