@@ -11,6 +11,44 @@
 
 import Darwin
 
+// MARK: - Quantile search
+
+/// Smallest k in `first...last` for which `reached(k)` holds, where `reached` is false up to
+/// some k and true from there on; `last` when it never holds.
+///
+/// The search widens in doubling steps of `spread` around `center` and then bisects, so its
+/// length grows with the logarithm of the distance and not with the parameters.
+private func smallestInteger(
+  from first: Int, through last: Int, near center: Double, spread: Double,
+  where reached: (Int) -> Bool
+) -> Int {
+  func clamped(_ value: Double) -> Int {
+    if value <= Double(first) { return first }
+    return Int(exactly: value.rounded(.down)).map { min($0, last) } ?? last
+  }
+
+  var step = max(spread, 1)
+  var high = clamped(center)
+  while high < last && !reached(high) {
+    high = clamped(center + step)
+    step *= 2
+  }
+  step = max(spread, 1)
+  var low = high
+  while low > first && reached(low) {
+    low = clamped(center - step)
+    step *= 2
+  }
+  if low == first && reached(first) { return first }
+
+  // Not reached at low, reached at high (or high is last).
+  while high - low > 1 {
+    let middle = low + (high - low) / 2
+    if reached(middle) { high = middle } else { low = middle }
+  }
+  return high
+}
+
 // MARK: - Bernoulli Distribution
 
 /// Bernoulli distribution: single trial with success probability p.
@@ -89,23 +127,19 @@ public struct BinomialDistribution {
     self.p = p
   }
 
-  /// Probability mass function using log-space arithmetic for numerical stability.
+  /// Probability mass function, by Loader's saddle-point form: accurate for any `n`.
   public func pmf(_ k: Int) -> Double {
     guard k >= 0 && k <= n else { return 0.0 }
     if p == 0.0 { return k == 0 ? 1.0 : 0.0 }
     if p == 1.0 { return k == n ? 1.0 : 0.0 }
-    let logPmf =
-      Darwin.log(NumberTheory.comb(n, k))
-      + Double(k) * Darwin.log(p)
-      + Double(n - k) * Darwin.log(1.0 - p)
-    return Darwin.exp(logPmf)
+    return SaddlePoint.binomialWeight(Double(k), Double(n), p: p, q: 1.0 - p)
   }
 
-  /// Cumulative distribution function (sum of pmf from 0 to k).
+  /// Cumulative distribution function, through the regularized incomplete beta function.
   public func cdf(_ k: Int) -> Double {
     if k < 0 { return 0.0 }
     if k >= n { return 1.0 }
-    return (0...k).reduce(0.0) { $0 + pmf($1) }
+    return regularizedBeta(Double(n - k), Double(k) + 1.0, x: 1.0 - p, y: p)
   }
 
   /// Percent point function: smallest k such that cdf(k) >= q.
@@ -115,12 +149,9 @@ public struct BinomialDistribution {
     guard q.isFinite, q >= 0, q <= 1 else { return nil }
     if q <= 0 { return 0 }
     if q >= 1 { return n }
-    var cumulative = 0.0
-    for k in 0...n {
-      cumulative += pmf(k)
-      if cumulative >= q { return k }
+    return smallestInteger(from: 0, through: n, near: mean, spread: variance.squareRoot()) {
+      cdf($0) >= q
     }
-    return n
   }
 
   /// Single random variate (sum of n Bernoulli trials).
@@ -164,37 +195,30 @@ public struct PoissonDistribution {
     self.mu = mu
   }
 
-  /// Probability mass function using log-space arithmetic for numerical stability.
-  ///
-  /// P(k) = exp(-mu) * mu^k / k!
+  /// Probability mass function P(k) = exp(-mu) * mu^k / k!, by Loader's saddle-point form:
+  /// accurate for any `mu`.
   public func pmf(_ k: Int) -> Double {
     guard k >= 0 else { return 0.0 }
-    // Use log-space: log P(k) = -mu + k*log(mu) - lgamma(k+1)
-    let logPmf = -mu + Double(k) * Darwin.log(mu) - Darwin.lgamma(Double(k) + 1.0)
-    return Darwin.exp(logPmf)
+    return SaddlePoint.poissonWeight(Double(k), mean: mu)
   }
 
-  /// Cumulative distribution function (sum of pmf from 0 to k).
+  /// Cumulative distribution function, through the regularized incomplete gamma function.
   public func cdf(_ k: Int) -> Double {
     if k < 0 { return 0.0 }
-    // Use regularized upper incomplete gamma: CDF = 1 - gammainc(k+1, mu) / Gamma(k+1)
-    // Equivalently, sum pmf values for stability at moderate k
-    return (0...k).reduce(0.0) { $0 + pmf($1) }
+    return gammaincc(Double(k) + 1.0, mu)
   }
 
   /// Percent point function: smallest k such that cdf(k) >= q.
   ///
-  /// Out-of-domain `q` (NaN, `< 0`, or `> 1`) returns `nil` rather than trapping.
+  /// Out-of-domain `q` (NaN, `< 0`, or `> 1`) returns `nil` rather than trapping. So does
+  /// `q == 1`: the support has no upper end, and the infinity that `scipy.stats.poisson.ppf`
+  /// returns has no `Int` value.
   public func ppf(_ q: Double) -> Int? {
-    guard q.isFinite, q >= 0, q <= 1 else { return nil }
+    guard q.isFinite, q >= 0, q < 1 else { return nil }
     if q <= 0 { return 0 }
-    // Start search from floor(mu) as initial approximation
-    var k = max(0, Int(mu) - 1)
-    // Walk backward if needed
-    while k > 0 && cdf(k - 1) >= q { k -= 1 }
-    // Walk forward until cdf meets or exceeds q
-    while cdf(k) < q { k += 1 }
-    return k
+    return smallestInteger(from: 0, through: .max, near: mu, spread: mu.squareRoot()) {
+      cdf($0) >= q
+    }
   }
 
   /// Single random variate.
@@ -230,15 +254,22 @@ public struct PoissonDistribution {
       let u = Double.random(in: 0..<1) - 0.5
       let v = Double.random(in: 0..<1)
       let us = 0.5 - Swift.abs(u)
-      let k = Int(Darwin.floor((2.0 * a / us + b) * u + mu + 0.43))
+      guard let k = Self.candidate((2.0 * a / us + b) * u + mu + 0.43) else { continue }
 
       if us >= 0.07 && v <= vr { return k }
-      if k < 0 || (us < 0.013 && v > us) { continue }
+      if us < 0.013 && v > us { continue }
 
       let lhs = Darwin.log(v) + Darwin.log(invAlpha) - Darwin.log(a / (us * us) + b)
       let rhs = -mu + Double(k) * logMu - lgamma(Double(k) + 1.0)
       if lhs <= rhs { return k }
     }
+  }
+
+  /// The integer part of a PTRS proposal, or nil when it is negative or not an `Int`. The
+  /// proposal is infinite when the uniform draw is exactly at the end of its interval.
+  static func candidate(_ proposal: Double) -> Int? {
+    guard let k = Int(exactly: proposal.rounded(.down)), k >= 0 else { return nil }
+    return k
   }
 
   /// Generate n random variates.

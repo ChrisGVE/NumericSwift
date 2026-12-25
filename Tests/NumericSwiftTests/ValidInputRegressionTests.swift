@@ -176,4 +176,58 @@ final class ValidInputRegressionTests: XCTestCase {
     assertClose(f.ppf(0.999), 999.166620347207, "0.999")
     assertClose(FDistribution(dfn: 1, dfd: 2).ppf(0.001), 2.0000020000020002e-06, "dfn 1")
   }
+
+  // MARK: - Discrete distributions
+
+  func testBinomialWithManyTrials() {
+    let binomial = BinomialDistribution(n: 2000, p: 0.5)
+    assertClose(binomial.pmf(1000), 0.017839011145854327, "pmf")
+    assertClose(binomial.cdf(1000), 0.5089195055729272, "cdf")
+    XCTAssertEqual(binomial.ppf(0.001), 931)
+    XCTAssertEqual(binomial.ppf(0.5), 1000)
+    XCTAssertEqual(binomial.ppf(0.999), 1069)
+
+    let large = BinomialDistribution(n: 100_000, p: 0.3)
+    assertClose(large.pmf(30000), 0.002752954648397429, relative: 1e-11, "large pmf")
+    assertClose(large.cdf(29900), 0.24623934378813114, "large cdf")
+    XCTAssertEqual(large.ppf(0.025), 29716)
+  }
+
+  /// The quantile is the smallest k with cdf(k) ≥ q, so the cdf at k leads back to k.
+  func testDiscreteQuantilesInvertTheCdf() {
+    let binomial = BinomialDistribution(n: 30, p: 0.2)
+    for k in 0...12 { XCTAssertEqual(binomial.ppf(binomial.cdf(k)), k) }
+    let poisson = PoissonDistribution(mu: 4.5)
+    for k in 0...12 { XCTAssertEqual(poisson.ppf(poisson.cdf(k)), k) }
+    XCTAssertEqual(BinomialDistribution(n: 0, p: 0.2).ppf(0.5), 0)
+  }
+
+  func testPoissonQuantileReturnsForEveryProbability() {
+    for mu in [1.0, 2, 3, 10, 1000] {
+      XCTAssertNil(PoissonDistribution(mu: mu).ppf(1), "no largest value, mu \(mu)")
+    }
+    XCTAssertEqual(PoissonDistribution(mu: 1).ppf(1.0.nextDown), 17)
+    XCTAssertEqual(PoissonDistribution(mu: 2).ppf(1.0.nextDown), 22)
+    XCTAssertEqual(PoissonDistribution(mu: 1000).ppf(0.999), 1099)
+  }
+
+  func testPoissonWithLargeRate() {
+    // mpmath
+    let poisson = PoissonDistribution(mu: 1e15)
+    assertClose(poisson.pmf(1_000_000_000_000_000), 1.2615662610100799e-08, "pmf")
+    XCTAssertEqual(poisson.cdf(1_000_000_000_000_000), 0.5, accuracy: 1e-7)
+    XCTAssertNotNil(poisson.ppf(0.5))
+    XCTAssertEqual(PoissonDistribution(mu: 1).cdf(.max), 1)
+    XCTAssertNotNil(PoissonDistribution(mu: Double(Int.max) / 2).ppf(0.999))
+  }
+
+  /// A proposal that is infinite or negative is drawn again; as an `Int` it ended the program.
+  func testPoissonProposalOutsideTheRangeOfInt() {
+    XCTAssertNil(PoissonDistribution.candidate(-.infinity))
+    XCTAssertNil(PoissonDistribution.candidate(.infinity))
+    XCTAssertNil(PoissonDistribution.candidate(.nan))
+    XCTAssertNil(PoissonDistribution.candidate(0x1p63))
+    XCTAssertNil(PoissonDistribution.candidate(-0.5))
+    XCTAssertEqual(PoissonDistribution.candidate(12.9), 12)
+  }
 }

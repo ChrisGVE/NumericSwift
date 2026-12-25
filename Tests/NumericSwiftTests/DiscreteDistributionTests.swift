@@ -253,8 +253,8 @@ final class DiscreteDistributionTests: XCTestCase {
     let dist = PoissonDistribution(mu: 3.0)
     // ppf(0) should be 0
     XCTAssertEqual(dist.ppf(0.0), 0)
-    // ppf(1) should return some finite k
-    XCTAssertGreaterThanOrEqual(dist.ppf(1.0)!, 0)
+    // The support has no largest value; SciPy returns infinity, which Int cannot hold.
+    XCTAssertNil(dist.ppf(1.0))
     // Median of Poisson(3) is 3
     XCTAssertEqual(dist.ppf(0.5), 3)
   }
