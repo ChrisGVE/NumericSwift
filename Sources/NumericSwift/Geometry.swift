@@ -187,17 +187,17 @@ extension Quat {
         return (roll, pitch, yaw)
     }
 
-    /// Convert to axis-angle representation.
+    /// Convert to axis-angle representation, with the angle in [0, 2π].
+    ///
+    /// Without a rotation every axis is right, and the result is the x axis.
     public var axisAngle: (axis: Vec3, angle: Double) {
-        let angle = 2.0 * acos(real)
-        let s = sqrt(1.0 - real * real)
-        let axis: Vec3
-        if s < 0.001 {
-            axis = Vec3(1, 0, 0)
-        } else {
-            axis = Vec3(imag.x / s, imag.y / s, imag.z / s)
-        }
-        return (axis, angle)
+        // From the vector part: close to 1 the real part has few digits left for the angle.
+        // Scaled by its largest component, whose square may be too small for a Double.
+        let largest = max(abs(imag.x), abs(imag.y), abs(imag.z))
+        guard largest > 0 else { return (Vec3(1, 0, 0), 2.0 * atan2(0, real)) }
+        let scaled = imag / largest
+        let length = simd_length(scaled)
+        return (scaled / length, 2.0 * atan2(length * largest, real))
     }
 
     /// Convert to 4x4 rotation matrix.

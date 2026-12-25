@@ -65,4 +65,25 @@ final class AlgorithmRegressionTests: XCTestCase {
         [[0, 0], [1, 0], [5, 5], [6, 5], [20, 0]], labels: [0, 0, 1, 1, 2]), 0.6868685568070343,
       accuracy: 1e-14)
   }
+
+  // MARK: - Rotation axis
+
+  func testAxisOfSmallRotations() {
+    let axes: [Vec3] = [
+      Vec3(0, 0, 1), Vec3(0, -1, 0), Vec3(1.0 / 3, 2.0 / 3, -2.0 / 3), Vec3(1, 0, 0),
+    ]
+    for angle in [3.0, 1e-2, 1e-3, 1e-9, 1e-200] {
+      for axis in axes {
+        let result = Quat(angle: angle, axis: axis).axisAngle
+        XCTAssertEqual(simd_distance(result.axis, axis), 0, accuracy: 1e-15, "\(angle) \(axis)")
+        XCTAssertEqual(result.angle, angle, accuracy: angle * 1e-14, "\(axis)")
+      }
+    }
+  }
+
+  func testAxisWithoutARotation() {
+    let none = Quat(ix: 0, iy: 0, iz: 0, r: 1).axisAngle
+    XCTAssertEqual(none.axis, Vec3(1, 0, 0))
+    XCTAssertEqual(none.angle, 0)
+  }
 }
