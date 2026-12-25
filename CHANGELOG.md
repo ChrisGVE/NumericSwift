@@ -21,6 +21,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   which affected expressions parsed by MathLex.
 - A minus after `^` is read as the sign of the exponent. `5*2^-1` gave -25 instead of 2.5 and
   `2^-1` threw a parse error; only `2^(-1)` worked. The MathLex parser is not affected.
+- `betainc` returns for every valid input. For some values it called itself without end and the
+  program stopped; the t, F, and beta distributions use it.
+- `betainc`, `gammainc`, and `gammaincc` are accurate for large parameters, and with them the
+  distribution functions of t, F, beta, gamma, and chi-squared. `gammaincc` keeps its digits in the
+  upper tail, where it returned 0. Infinite arguments of the gamma functions give the limits.
+- `besselk` is accurate for arguments above 2 (`besselk(0, 2.5)` gave 20.77 instead of 0.0623), and
+  `besseli` for large orders.
+- `zeta` is accurate between 0 and 1 (`zeta(0.5)` gave -1.375 instead of -1.460), and `czeta`
+  everywhere up to an imaginary part of 1e7. Beyond that it returns NaN.
+- The quantiles of the gamma, chi-squared, F, and beta distributions are no longer cut off at 0.001
+  and 0.999, and `FDistribution.ppf` works with `dfd` = 2.
+- `BinomialDistribution` works for more than about 1000 trials; `pmf` and `cdf` gave infinity.
+- `PoissonDistribution.ppf(1)` returns nil, as there is no largest value. For some rates it did not
+  return. `ppf` and `cdf` take about the same time for every rate, and `rvs` no longer stops the
+  program in a very rare draw.
+- `pearsonr` and `spearmanr` keep the coefficient within -1 and 1 for collinear data, where rounding
+  made the p-value NaN.
+- `NumberTheory.digitCount` is right at powers of the base, `carmichael` for prime powers above 2^53,
+  and `modInverse` for negative values and for a modulus above 2^62, where it stopped the program.
+- `Complex.tanh` and `Complex.tan` give the limit for large arguments instead of NaN.
 - The conjugate transpose of a real matrix in an expression respects
   `LinAlg.maxEvaluatorMatrixElements`, as that of a complex matrix did.
 - The documentation of `erfinv` states its measured precision. It claimed about 15 digits

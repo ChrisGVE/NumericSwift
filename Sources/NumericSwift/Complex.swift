@@ -382,7 +382,12 @@ extension Complex {
 
     /// Tangent: tan(z) = sin(z) / cos(z)
     public var tan: Complex {
-        self.sin / self.cos
+        // tan(z) = -i·tanh(iz)
+        guard Swift.abs(im) <= Self.tanhSaturation else {
+            let t = Complex(re: -im, im: re).tanh
+            return Complex(re: t.im, im: -t.re)
+        }
+        return self.sin / self.cos
     }
 
     /// Inverse sine (arcsine)
@@ -431,8 +436,19 @@ extension Complex {
 
     /// Hyperbolic tangent: tanh(z) = sinh(z) / cosh(z)
     public var tanh: Complex {
-        self.sinh / self.cosh
+        // sinh and cosh overflow above |Re z| = 710, while the quotient is 1 to the last digit
+        // long before: tanh(z) = ±1 + i·4·sin(b)·cos(b)·e^(-2|a|) for large |a|.
+        guard Swift.abs(re) <= Self.tanhSaturation else {
+            let decay = Darwin.exp(-Swift.abs(re))
+            let tail = 4 * Darwin.sin(im) * Darwin.cos(im) * decay * decay
+            // C99 Annex G.6.2.6: ±1 ± 0i at an infinite real part, whatever Im z is.
+            return Complex(re: re < 0 ? -1 : 1, im: re.isInfinite && tail.isNaN ? 0 : tail)
+        }
+        return self.sinh / self.cosh
     }
+
+    /// |Re z| above which 1 - |tanh(z)| is below the resolution of Double.
+    private static let tanhSaturation = 22.0
 
     /// Inverse hyperbolic sine: asinh(z) = log(z + sqrt(z² + 1))
     public var asinh: Complex {

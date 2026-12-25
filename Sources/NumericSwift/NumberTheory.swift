@@ -232,7 +232,8 @@ public enum NumberTheory {
                     lambda = 1 << max(0, exp - 1)
                 }
             } else {
-                lambda = Int(Darwin.pow(Double(prime), Double(exp - 1))) * (prime - 1)
+                // In integers: a Double holds a power above 2^53 only rounded.
+                lambda = (1..<exp).reduce(prime - 1) { product, _ in product * prime }
             }
             result = result / gcd(result, lambda) * lambda
         }
@@ -343,9 +344,13 @@ public enum NumberTheory {
     public static func modInverse(_ a: Int, _ m: Int) -> Int? {
         // A non-positive modulus is undefined and `x % 0` traps; reject it.
         guard m > 0 else { return nil }
-        let (g, x, _) = extendedGcd(a, m)
+        // Reduced to 0..<m first, so that the gcd comes out positive for a negative `a`.
+        let remainder = a % m
+        let (g, x, _) = extendedGcd(remainder < 0 ? remainder + m : remainder, m)
         guard g == 1 else { return nil }
-        return ((x % m) + m) % m
+        // |x| ≤ m. Adding m to a negative value only cannot overflow.
+        let inverse = x % m
+        return inverse < 0 ? inverse + m : inverse
     }
 
     // MARK: - Combinatorics
@@ -459,7 +464,14 @@ public enum NumberTheory {
     /// - Returns: Number of digits
     public static func digitCount(_ n: Int, base: Int = 10) -> Int {
         guard n > 0 && base >= 2 else { return n == 0 ? 1 : 0 }
-        return Int(Darwin.log(Double(n)) / Darwin.log(Double(base))) + 1
+        // Counted in integers: a quotient of logarithms falls below k at base^k.
+        var count = 0
+        var rest = n
+        while rest > 0 {
+            rest /= base
+            count += 1
+        }
+        return count
     }
 
     // MARK: - Private helpers

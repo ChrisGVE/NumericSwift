@@ -1,0 +1,303 @@
+//
+//  ValidInputRegressionTests.swift
+//  NumericSwift
+//
+//  Valid input that gave a wrong value, or did not return, before 2026-12-25 (task NUM-13).
+//
+//  Reference values: SciPy 1.17.1 unless a test says mpmath. For very large parameters SciPy
+//  itself loses digits; those values are 40-digit mpmath integrals of the density.
+//
+//  Licensed under the Apache License, Version 2.0.
+//
+
+import XCTest
+
+@testable import NumericSwift
+
+final class ValidInputRegressionTests: XCTestCase {
+
+  private func assertClose(
+    _ actual: Double, _ expected: Double, relative: Double = 1e-12, _ label: String,
+    file: StaticString = #filePath, line: UInt = #line
+  ) {
+    XCTAssertEqual(
+      actual, expected, accuracy: abs(expected) * relative, label, file: file, line: line)
+  }
+
+  // MARK: - Incomplete beta
+
+  /// x one rounding step above (a+1)/(a+b+2): the symmetry step called itself without end.
+  func testBetaincReturnsNextToTheSymmetryPoint() {
+    assertClose(
+      betainc(296.55822937731597, 295.3843667811667, 0.5009881953270751),
+      0.4999135292119953, "betainc")
+  }
+
+  func testBetaincWithLargeParameters() {
+    // mpmath
+    assertClose(betainc(1e6, 1e6, 0.5001), 0.611351282137678, "1e6, 1e6")
+    assertClose(betainc(1e10, 1e10, 0.500001), 0.61135129460711, "1e10, 1e10")
+    assertClose(betainc(2e8, 1e12, 0.0002000001), 0.997713138780623, "2e8, 1e12")
+    // At the mean, where the uniform expansion takes its limit form.
+    assertClose(betainc(1e10, 1e10, 0.5), 0.5, "mean")
+  }
+
+  func testBetaincRejectsParametersOutsideItsDomain() {
+    XCTAssertTrue(betainc(-1.5, 2, 0.5).isNaN)
+    XCTAssertTrue(betainc(2, .infinity, 0.5).isNaN)
+    XCTAssertTrue(betainc(2, 2, .nan).isNaN)
+  }
+
+  func testStudentCdfWithLargeDegreesOfFreedom() {
+    // mpmath
+    assertClose(TDistribution(df: 1e6).cdf(-3), 0.0013499312707108985, "df 1e6")
+    assertClose(
+      TDistribution(df: 701761233335.541).cdf(-2.3142012899270274), 0.010328341627582272,
+      "df 7e11")
+    XCTAssertEqual(TDistribution(df: 5).cdf(-.infinity), 0)
+    XCTAssertEqual(TDistribution(df: 5).cdf(.infinity), 1)
+  }
+
+  // MARK: - Incomplete gamma
+
+  func testGammaincWithLargeShape() {
+    assertClose(gammainc(1e4, 1e4), 0.5013298083399552, "1e4")
+    assertClose(gammainc(1e6, 1e6), 0.5001329807608725, "1e6")
+    assertClose(gammaincc(1e6, 1.002e6), 0.022804095898769836, "1e6, upper")
+    assertClose(ChiSquaredDistribution(df: 20000).cdf(20000), 0.5013298083399552, "chi2")
+    // On both sides of the switch to the uniform expansion at 1e8; mpmath.
+    assertClose(gammaincc(9.9e7, 9.902e7), 0.022216981556415445, "9.9e7")
+    assertClose(gammainc(1.01e8, 1.0097e8), 0.001416158938094854, "1.01e8")
+    assertClose(gammainc(1.0001e8, 100_010_001), 0.5000531896443393, "1.0001e8")
+    assertClose(gammainc(94188288214.51009, 94186498891.77773), 2.7659468934631897e-09, "9e10")
+  }
+
+  func testGammainccKeepsItsDigitsInTheUpperTail() {
+    assertClose(gammaincc(1, 50), 1.9287498479639183e-22, "1, 50")
+    assertClose(gammaincc(200, 300), 3.3711032555258874e-10, "200, 300")
+  }
+
+  func testGammaincAtInfiniteArguments() {
+    XCTAssertEqual(gammainc(2, .infinity), 1)
+    XCTAssertEqual(gammaincc(2, .infinity), 0)
+    XCTAssertEqual(gammainc(.infinity, 2), 0)
+    XCTAssertTrue(gammainc(.infinity, .infinity).isNaN)
+    XCTAssertTrue(gammainc(-1, 2).isNaN)
+  }
+
+  // MARK: - Modified Bessel functions
+
+  func testBesselkBetweenTheSeriesAndLargeArguments() {
+    // mpmath
+    let cases: [(n: Int, x: Double, value: Double)] = [
+      (0, 2.0, 0.11389387274953344), (1, 2.0, 0.13986588181652243),
+      (0, 2.5, 0.06234755320036619), (1, 3, 0.040156431128194184),
+      (5, 3, 0.9377736023868081), (50, 4, 2.489731738932574e+47),
+      (0, 10, 1.778006231616765e-05), (10, 100, 7.6554279773881e-45),
+      (2, 700, 4.6831281768188284e-306), (1000, 800, 2.1873066580240859e-103),
+      (-5, 3, 0.9377736023868081),
+    ]
+    for (n, x, value) in cases { assertClose(besselk(n, x), value, "K_\(n)(\(x))") }
+  }
+
+  func testBesselkAtTheEndsOfItsRange() {
+    XCTAssertEqual(besselk(Int(Int32.max), 1), .infinity)
+    XCTAssertEqual(besselk(2, 1e-200), .infinity)
+    XCTAssertEqual(besselk(0, 1e20), 0)
+    XCTAssertEqual(besselk(3, 1000), 0)
+  }
+
+  func testBesseliWithLargeOrderOrArgument() {
+    // mpmath
+    let cases: [(n: Int, x: Double, value: Double)] = [
+      (100, 121, 9.242837073444295e+33), (0, 21, 115513961.92215806),
+      (5, 26, 9439265984.844795), (0, 700, 1.5295933476718737e+302),
+      (100, 500, 1.163773286860437e+211), (3000, 2000, 11382239.42468636),
+    ]
+    for (n, x, value) in cases { assertClose(besseli(n, x), value, "I_\(n)(\(x))") }
+    XCTAssertEqual(besseli(1000, 1500), .infinity)
+    XCTAssertEqual(besseli(3, -1000), -.infinity)
+    XCTAssertEqual(besseli(100_000, 1), 0)
+  }
+
+  // MARK: - Zeta
+
+  func testZetaBetweenZeroAndOne() {
+    // mpmath
+    let cases: [(s: Double, value: Double)] = [
+      (1e-6, -0.5000009189395364), (0.01, -0.5092907140398399), (0.1, -0.6030375198562418),
+      (0.5, -1.4603545088095868), (0.9, -9.430114019402255), (0.999, -999.4228571557879),
+    ]
+    for (s, value) in cases { assertClose(zeta(s), value, "zeta(\(s))") }
+  }
+
+  func testComplexZeta() {
+    // mpmath. The fourth point is a zero of 1 − 2^(1−s), by which the old form divided.
+    let cases: [(s: Complex, value: Complex)] = [
+      (Complex(re: 0.5, im: 14), Complex(re: 0.02224114260999359, im: -0.10325812326645006)),
+      (Complex(re: 0.1, im: 3), Complex(re: 0.45748513482791187, im: -0.045723698181463164)),
+      (Complex(re: 0.75, im: -20), Complex(re: 0.5846814242960432, im: 0.8432855290922587)),
+      (
+        Complex(re: 1, im: 9.064720283654388),
+        Complex(re: 1.3465795428363172, im: 0.1098831367962695)
+      ),
+      (Complex(re: -3, im: 5), Complex(re: -0.0993951131828537, im: 0.5388200489854871)),
+      (Complex(re: -1.5, im: 600), Complex(re: -1843.1817041135314, im: 9968.690181441274)),
+      (Complex(re: 0.3, im: 1000), Complex(re: -0.9207244943042278, im: 2.211548152230102)),
+    ]
+    for (s, value) in cases {
+      XCTAssertEqual((czeta(s) - value).abs, 0, accuracy: value.abs * 1e-11, "czeta(\(s))")
+    }
+    XCTAssertTrue(czeta(Complex(re: 0.5, im: 1e8)).re.isNaN, "beyond the documented limit")
+  }
+
+  // MARK: - Quantiles
+
+  func testQuantilesFarBelowOne() {
+    let gamma = GammaDistribution(shape: 0.5)
+    assertClose(gamma.ppf(1e-10), 7.85398163397448e-21, "gamma, 1e-10")
+    assertClose(gamma.ppf(0.001), 7.853985746312461e-07, "gamma, 0.001")
+    assertClose(gamma.ppf(0.999), 5.413783085331366, "gamma, 0.999")
+    assertClose(ChiSquaredDistribution(df: 1).ppf(0.001), 1.5707971492624921e-06, "chi2")
+    assertClose(BetaDistribution(a: 1, b: 1000).ppf(0.5), 0.0006929070095474781, "beta")
+    assertClose(BetaDistribution(a: 0.1, b: 0.1).ppf(0.001), 8.86928065555024e-28, "beta, 0.1")
+  }
+
+  func testBetaQuantileNextToOne() {
+    let beta = BetaDistribution(a: 1000, b: 1)
+    assertClose(beta.ppf(0.5), 0.9993070929904525, relative: 1e-15, "0.5")
+    assertClose(beta.ppf(0.999), 0.9999989995001669, relative: 1e-15, "0.999")
+  }
+
+  func testFQuantileWithTwoDenominatorDegreesOfFreedom() {
+    let f = FDistribution(dfn: 3, dfd: 2)
+    assertClose(f.ppf(1e-10), 1.4362901027939126e-07, "1e-10")
+    assertClose(f.ppf(0.5), 1.1349429226128769, "0.5")
+    assertClose(f.ppf(0.999), 999.166620347207, "0.999")
+    assertClose(FDistribution(dfn: 1, dfd: 2).ppf(0.001), 2.0000020000020002e-06, "dfn 1")
+  }
+
+  // MARK: - Discrete distributions
+
+  func testBinomialWithManyTrials() {
+    let binomial = BinomialDistribution(n: 2000, p: 0.5)
+    assertClose(binomial.pmf(1000), 0.017839011145854327, "pmf")
+    assertClose(binomial.cdf(1000), 0.5089195055729272, "cdf")
+    XCTAssertEqual(binomial.ppf(0.001), 931)
+    XCTAssertEqual(binomial.ppf(0.5), 1000)
+    XCTAssertEqual(binomial.ppf(0.999), 1069)
+
+    let large = BinomialDistribution(n: 100_000, p: 0.3)
+    assertClose(large.pmf(30000), 0.002752954648397429, relative: 1e-11, "large pmf")
+    assertClose(large.cdf(29900), 0.24623934378813114, "large cdf")
+    XCTAssertEqual(large.ppf(0.025), 29716)
+  }
+
+  /// The quantile is the smallest k with cdf(k) ≥ q, so the cdf at k leads back to k.
+  func testDiscreteQuantilesInvertTheCdf() {
+    let binomial = BinomialDistribution(n: 30, p: 0.2)
+    for k in 0...12 { XCTAssertEqual(binomial.ppf(binomial.cdf(k)), k) }
+    let poisson = PoissonDistribution(mu: 4.5)
+    for k in 0...12 { XCTAssertEqual(poisson.ppf(poisson.cdf(k)), k) }
+    XCTAssertEqual(BinomialDistribution(n: 0, p: 0.2).ppf(0.5), 0)
+  }
+
+  func testPoissonQuantileReturnsForEveryProbability() {
+    for mu in [1.0, 2, 3, 10, 1000] {
+      XCTAssertNil(PoissonDistribution(mu: mu).ppf(1), "no largest value, mu \(mu)")
+    }
+    XCTAssertEqual(PoissonDistribution(mu: 1).ppf(1.0.nextDown), 17)
+    XCTAssertEqual(PoissonDistribution(mu: 2).ppf(1.0.nextDown), 22)
+    XCTAssertEqual(PoissonDistribution(mu: 1000).ppf(0.999), 1099)
+  }
+
+  func testPoissonWithLargeRate() {
+    // mpmath
+    let poisson = PoissonDistribution(mu: 1e15)
+    assertClose(poisson.pmf(1_000_000_000_000_000), 1.2615662610100799e-08, "pmf")
+    XCTAssertEqual(poisson.cdf(1_000_000_000_000_000), 0.5, accuracy: 1e-7)
+    XCTAssertNotNil(poisson.ppf(0.5))
+    XCTAssertEqual(PoissonDistribution(mu: 1).cdf(.max), 1)
+    XCTAssertNotNil(PoissonDistribution(mu: Double(Int.max) / 2).ppf(0.999))
+  }
+
+  /// A proposal that is infinite or negative is drawn again; as an `Int` it ended the program.
+  func testPoissonProposalOutsideTheRangeOfInt() {
+    XCTAssertNil(PoissonDistribution.candidate(-.infinity))
+    XCTAssertNil(PoissonDistribution.candidate(.infinity))
+    XCTAssertNil(PoissonDistribution.candidate(.nan))
+    XCTAssertNil(PoissonDistribution.candidate(0x1p63))
+    XCTAssertNil(PoissonDistribution.candidate(-0.5))
+    XCTAssertEqual(PoissonDistribution.candidate(12.9), 12)
+  }
+
+  // MARK: - Correlation
+
+  /// Rounding put r above 1 for collinear data, and the p-value became NaN.
+  func testPearsonrOfCollinearData() throws {
+    var generator = SplitMix(state: 13)
+    for _ in 0..<500 {
+      let x = (0..<7).map { _ in Double.random(in: -10...10, using: &generator) }
+      let slope = Double.random(in: 0.1...5, using: &generator)
+      let rising = try XCTUnwrap(pearsonr(x, x.map { slope * $0 + 1 }))
+      XCTAssertEqual(rising.statistic, 1, accuracy: 1e-14)
+      XCTAssertLessThanOrEqual(rising.statistic, 1)
+      XCTAssertEqual(rising.pvalue, 0, accuracy: 1e-12)
+      let falling = try XCTUnwrap(pearsonr(x, x.map { 1 - slope * $0 }))
+      XCTAssertGreaterThanOrEqual(falling.statistic, -1)
+      XCTAssertEqual(falling.pvalue, 0, accuracy: 1e-12)
+    }
+  }
+
+  // MARK: - Number theory (reference: Python integers)
+
+  func testDigitCountAtPowersOfTheBase() {
+    XCTAssertEqual(NumberTheory.digitCount(1000), 4)
+    XCTAssertEqual(NumberTheory.digitCount(999), 3)
+    XCTAssertEqual(NumberTheory.digitCount(243, base: 3), 6)
+    XCTAssertEqual(NumberTheory.digitCount(.max), 19)
+    XCTAssertEqual(NumberTheory.digitCount(.max, base: 2), 63)
+  }
+
+  func testCarmichaelOfLargePrimePower() {
+    XCTAssertEqual(NumberTheory.carmichael(4_052_555_153_018_976_267), 2_701_703_435_345_984_178)
+    XCTAssertEqual(NumberTheory.carmichael(9), 6)
+    XCTAssertEqual(NumberTheory.carmichael(561), 80)
+  }
+
+  func testModInverseWithLargeModulusAndNegativeValue() {
+    XCTAssertEqual(NumberTheory.modInverse(4, .max), 2_305_843_009_213_693_952)
+    XCTAssertEqual(NumberTheory.modInverse(-5, 7), 4)
+    XCTAssertEqual(NumberTheory.modInverse(-1, 7), 6)
+    XCTAssertEqual(NumberTheory.modInverse(3, 1), 0)
+    XCTAssertNil(NumberTheory.modInverse(2, 4))
+    XCTAssertNotNil(NumberTheory.modInverse(.min, .max))
+  }
+
+  // MARK: - Complex tangent (reference: numpy.tanh, numpy.tan)
+
+  func testComplexTangentWithLargeArgument() {
+    XCTAssertEqual(Complex(re: 1000, im: 1).tanh, Complex(re: 1, im: 0))
+    XCTAssertEqual(Complex(re: -1000, im: 0).tanh, Complex(re: -1, im: 0))
+    XCTAssertEqual(Complex(re: 1, im: 1000).tan, Complex(re: 0, im: 1))
+    XCTAssertEqual(Complex(re: 1, im: -1000).tan, Complex(re: 0, im: -1))
+    XCTAssertEqual(Complex(re: .infinity, im: .infinity).tanh.re, 1)
+    // The two forms meet at |Re z| = 22.
+    let below = Complex(re: 22, im: 1).tanh
+    let above = Complex(re: 22.0.nextUp, im: 1).tanh
+    XCTAssertEqual((below - above).abs, 0, accuracy: 1e-15)
+    XCTAssertEqual(above.im, below.im, accuracy: abs(below.im) * 1e-12)
+  }
+}
+
+/// Generator with a fixed seed, so that the collinear data are the same in every run.
+private struct SplitMix: RandomNumberGenerator {
+  var state: UInt64
+  mutating func next() -> UInt64 {
+    state &+= 0x9E37_79B9_7F4A_7C15
+    var z = state
+    z = (z ^ (z >> 30)) &* 0xBF58_476D_1CE4_E5B9
+    z = (z ^ (z >> 27)) &* 0x94D0_49BB_1331_11EB
+    return z ^ (z >> 31)
+  }
+}

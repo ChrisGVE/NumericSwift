@@ -39,6 +39,15 @@ internal func ppfDomainGuard(
   return nil
 }
 
+/// Quantile of the gamma distribution with scale 1, for 0 < p < 1.
+private func standardGammaQuantile(_ p: Double, shape: Double) -> Double {
+  positiveQuantile(
+    lower: p, upper: 1.0 - p, start: shape,
+    cdf: { gammainc(shape, $0) },
+    sf: { gammaincc(shape, $0) },
+    pdf: { Foundation.exp((shape - 1) * Foundation.log($0) - $0 - lgamma(shape)) })
+}
+
 // MARK: - Random Number Generators
 
 /// Box-Muller transform for standard normal random variates.
@@ -371,15 +380,7 @@ public struct TDistribution {
 
   /// Cumulative distribution function using incomplete beta.
   public func cdf(_ x: Double) -> Double {
-    let z = (x - loc) / scale
-    let t2 = z * z
-    let p = betainc(df / 2.0, 0.5, df / (df + t2))
-
-    if z >= 0 {
-      return 1.0 - 0.5 * p
-    } else {
-      return 0.5 * p
-    }
+    return tCdf((x - loc) / scale, df: df)
   }
 
   /// Percent point function using Newton-Raphson iteration.
@@ -393,7 +394,7 @@ public struct TDistribution {
     // Newton-Raphson iteration with lgamma for numerical stability
     for _ in 0..<100 {
       let t2 = x * x
-      let cdfVal = 0.5 + 0.5 * (1.0 - betainc(df / 2.0, 0.5, df / (df + t2))) * (x >= 0 ? 1 : -1)
+      let cdfVal = tCdf(x, df: df)
 
       // Use lgamma for stability with large df (tgamma overflows for df > 340)
       let logCoef =
@@ -575,27 +576,7 @@ public struct ChiSquaredDistribution {
   /// Percent point function using Newton-Raphson.
   public func ppf(_ p: Double) -> Double {
     if let g = ppfDomainGuard(p, lower: loc, upper: .infinity) { return g }
-    // Wilson-Hilferty approximation as starting point
-    var x =
-      df
-      * Darwin.pow(
-        1.0 - 2.0 / (9.0 * df) + Darwin.sqrt(2.0) * erfinv(2.0 * p - 1.0)
-          * Darwin.sqrt(2.0 / (9.0 * df)), 3)
-    if x < 0.01 { x = 0.01 }
-
-    let k2 = df / 2.0
-    for _ in 0..<50 {
-      let cdfVal = gammainc(k2, x / 2.0)
-      let pdfVal = Foundation.exp(
-        (k2 - 1) * Foundation.log(x) - x / 2.0 - k2 * Foundation.log(2.0) - lgamma(k2))
-
-      let dx = (cdfVal - p) / pdfVal
-      x -= dx
-      if x < 0.001 { x = 0.001 }
-      if abs(dx) < 1e-10 { break }
-    }
-
-    return loc + scale * x
+    return loc + scale * 2.0 * standardGammaQuantile(p, shape: df / 2.0)
   }
 
   /// Random variate sampling.
@@ -699,32 +680,18 @@ public struct FDistribution {
     let z = (x - loc) / scale
     if z <= 0 { return 0.0 }
 
-    let u = dfn * z / (dfn * z + dfd)
-    return betainc(dfn / 2.0, dfd / 2.0, u)
+    return fCdf(z, dfn: dfn, dfd: dfd)
   }
 
   /// Percent point function using Newton-Raphson.
   public func ppf(_ p: Double) -> Double {
     if let g = ppfDomainGuard(p, lower: loc, upper: .infinity) { return g }
-    // Starting point: use median approximation
-    var x = dfd / (dfd - 2) * (dfn > 2 ? (dfn - 2) / dfn : 1.0)
-    if x < 0.01 { x = 0.01 }
-
-    for _ in 0..<100 {
-      let u = dfn * x / (dfn * x + dfd)
-      let cdfVal = betainc(dfn / 2.0, dfd / 2.0, u)
-
-      // Log-space standard density (overflow-safe for large df), same as `pdf`.
-      let pdfVal = Foundation.exp(logPdfStandard(x))
-
-      if pdfVal < 1e-30 { break }
-      let dx = (cdfVal - p) / pdfVal
-      x -= dx
-      if x < 0.001 { x = 0.001 }
-      if abs(dx) < 1e-10 { break }
-    }
-
-    return loc + scale * x
+    let quantile = positiveQuantile(
+      lower: p, upper: 1.0 - p, start: 1.0,
+      cdf: { fCdf($0, dfn: dfn, dfd: dfd) },
+      sf: { fCdf(1 / $0, dfn: dfd, dfd: dfn) },
+      pdf: { Foundation.exp(logPdfStandard($0)) })
+    return loc + scale * quantile
   }
 
   /// Random variate sampling.
@@ -830,21 +797,7 @@ public struct GammaDistribution {
   /// Percent point function using Newton-Raphson.
   public func ppf(_ p: Double) -> Double {
     if let g = ppfDomainGuard(p, lower: loc, upper: .infinity) { return g }
-    var x = shape  // Mean as starting point
-    if x < 0.1 { x = 0.1 }
-
-    for _ in 0..<100 {
-      let cdfVal = gammainc(shape, x)
-      let pdfVal = Foundation.exp((shape - 1) * Foundation.log(x) - x - lgamma(shape))
-
-      if pdfVal < 1e-30 { break }
-      let dx = (cdfVal - p) / pdfVal
-      x -= dx
-      if x < 0.001 { x = 0.001 }
-      if abs(dx) < 1e-10 { break }
-    }
-
-    return loc + scale * x
+    return loc + scale * standardGammaQuantile(p, shape: shape)
   }
 
   /// Random variate sampling.
@@ -947,21 +900,25 @@ public struct BetaDistribution {
   /// Percent point function using Newton-Raphson.
   public func ppf(_ p: Double) -> Double {
     if let g = ppfDomainGuard(p, lower: loc, upper: loc + scale) { return g }
-    var x = a / (a + b)  // Use mean as starting point
-
-    for _ in 0..<100 {
-      let cdfVal = betainc(a, b, x)
-      let pdfVal = Darwin.pow(x, a - 1) * Darwin.pow(1 - x, b - 1) / beta(a, b)
-
-      if pdfVal < 1e-30 { break }
-      let dx = (cdfVal - p) / pdfVal
-      x -= dx
-      if x < 0.001 { x = 0.001 }
-      if x > 0.999 { x = 0.999 }
-      if abs(dx) < 1e-10 { break }
+    // Solve for the distance to the nearer end of the support, which can be very small.
+    if p <= betainc(a, b, 0.5) {
+      return loc + scale * Self.quantileBelowHalf(a, b, lower: p, upper: 1.0 - p)
     }
+    return loc + scale * (1.0 - Self.quantileBelowHalf(b, a, lower: 1.0 - p, upper: p))
+  }
 
-    return loc + scale * x
+  /// Quantile of the standard Beta(a, b) distribution when it is at most ½.
+  private static func quantileBelowHalf(
+    _ a: Double, _ b: Double, lower: Double, upper: Double
+  ) -> Double {
+    let logBeta = lgamma(a) + lgamma(b) - lgamma(a + b)
+    return positiveQuantile(
+      lower: lower, upper: upper, start: min(a / (a + b), 0.25), upperBound: 0.5,
+      cdf: { regularizedBeta(a, b, x: $0, y: 1 - $0) },
+      sf: { regularizedBeta(b, a, x: 1 - $0, y: $0) },
+      pdf: {
+        Foundation.exp((a - 1) * Foundation.log($0) + (b - 1) * Darwin.log1p(-$0) - logBeta)
+      })
   }
 
   /// Random variate sampling using gamma ratio.
@@ -1118,7 +1075,8 @@ public func pearsonr(_ x: [Double], _ y: [Double]) -> TestResult? {
     return TestResult(statistic: .nan, pvalue: .nan)
   }
 
-  let r = sumXY / Darwin.sqrt(sumX2 * sumY2)
+  // Rounding can put the ratio just outside [-1, 1] for collinear data.
+  let r = max(-1.0, min(1.0, sumXY / Darwin.sqrt(sumX2 * sumY2)))
 
   // t-statistic for correlation
   let t = r * Darwin.sqrt((n - 2) / (1 - r * r))
@@ -1162,12 +1120,22 @@ private func computeRanks(_ arr: [Double]) -> [Double] {
   return ranks
 }
 
-/// t-distribution CDF helper.
-private func tCdf(_ t: Double, df: Double) -> Double {
+/// Distribution function of Student's t.
+func tCdf(_ t: Double, df: Double) -> Double {
   if t == 0 { return 0.5 }
-  let x = df / (df + t * t)
-  let p = 0.5 * betainc(df / 2.0, 0.5, x)
+  let t2 = t * t
+  // Both parts of the ratio are formed directly: for large df, 1 − df/(df+t²) has no digits.
+  let p =
+    0.5 * regularizedBeta(
+      df / 2.0, 0.5, x: df / (df + t2), y: t2.isInfinite ? 1 : t2 / (df + t2))
   return t > 0 ? 1.0 - p : p
+}
+
+/// Distribution function of F at `z` > 0, and its complement when the degrees of freedom and
+/// the arguments are exchanged.
+func fCdf(_ z: Double, dfn: Double, dfd: Double) -> Double {
+  regularizedBeta(
+    dfn / 2.0, dfd / 2.0, x: 1 / (1 + dfd / (dfn * z)), y: 1 / (1 + dfn * z / dfd))
 }
 
 // MARK: - Descriptive Statistics Extensions

@@ -1253,10 +1253,7 @@ private func computeGLMStandardErrors(X: [[Double]], mu: [Double], family: GLMFa
 
 /// Student's t-distribution CDF.
 public func tCDF(_ t: Double, _ df: Double) -> Double {
-  if t == 0 { return 0.5 }
-  let x = df / (df + t * t)
-  let p = 0.5 * betainc(df / 2.0, 0.5, x)
-  return t > 0 ? 1.0 - p : p
+  tCdf(t, df: df)
 }
 
 /// Student's t-distribution PPF (inverse CDF).
@@ -1290,8 +1287,7 @@ public func tPDF(_ x: Double, _ df: Double) -> Double {
 /// F-distribution CDF.
 public func fCDF(_ x: Double, _ dfn: Double, _ dfd: Double) -> Double {
   guard x > 0 else { return 0.0 }
-  let u = dfn * x / (dfn * x + dfd)
-  return betainc(dfn / 2.0, dfd / 2.0, u)
+  return fCdf(x, dfn: dfn, dfd: dfd)
 }
 
 /// Standard normal CDF.
