@@ -4,6 +4,8 @@
 //
 //  Tests for BernoulliDistribution, BinomialDistribution, and PoissonDistribution.
 //
+//  Licensed under the Apache License, Version 2.0.
+//
 
 import XCTest
 

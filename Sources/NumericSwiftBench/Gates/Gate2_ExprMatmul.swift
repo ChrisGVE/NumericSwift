@@ -21,6 +21,8 @@
 //   "A * B" is pre-parsed once; parse cost is excluded from the timed loop.
 //   Matrix NumericValue wrappers are also pre-built outside the loop so only
 //   evaluator dispatch + the BLAS call are timed.
+//
+// Licensed under the Apache License, Version 2.0.
 
 import Foundation
 import NumericSwift

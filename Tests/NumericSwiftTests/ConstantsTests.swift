@@ -8,6 +8,8 @@
 //  Oracle: scipy.constants, CODATA 2018 (https://physics.nist.gov/cuu/Constants/)
 //  Branch: fix/issue-19-coverage  Refs #19
 //
+//  Licensed under the Apache License, Version 2.0.
+//
 
 import XCTest
 @testable import NumericSwift

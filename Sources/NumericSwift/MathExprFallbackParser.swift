@@ -17,6 +17,8 @@
 //
 //  LaTeX parsing is NOT supported — MathExpr.parseLatex() requires the MathLex backend.
 //
+//  Licensed under the Apache License, Version 2.0.
+//
 
 #if !NUMERICSWIFT_MATHLEX
 

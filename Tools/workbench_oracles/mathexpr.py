@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# Licensed under the Apache License, Version 2.0.
 """Oracle generator for the NumericSwift workbench — MathExpr (expression eval) domain.
 
 Evaluates expression STRINGS with variable bindings and freezes the reference

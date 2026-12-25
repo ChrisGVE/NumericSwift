@@ -26,6 +26,8 @@
 //   • Group-A errors: trapping operators pre-validated (shape mismatches)
 //   • Group-B errors: throwing named functions (non-square inputs)
 //   • IEEE-754 edge values: NaN, ±inf, signed zero — bit-exact capture
+//
+// Licensed under the Apache License, Version 2.0.
 
 import Foundation
 @testable import NumericSwift

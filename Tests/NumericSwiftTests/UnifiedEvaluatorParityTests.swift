@@ -33,6 +33,8 @@
 // Files NOT modified by this test suite:
 //   MathExprTests.swift, ParityCorpus.swift, BackwardCompatDelegationTests.swift,
 //   any Sources/ file.
+//
+// Licensed under the Apache License, Version 2.0.
 
 // swiftlint:disable type_body_length file_length function_body_length
 

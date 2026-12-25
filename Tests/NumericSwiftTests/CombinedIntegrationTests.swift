@@ -5,6 +5,8 @@
 //  Tests for NumericSwift integration with both ArraySwift and PlotSwift.
 //  These tests only run when compiled with both dependencies enabled.
 //
+//  Licensed under the Apache License, Version 2.0.
+//
 
 #if NUMERICSWIFT_ARRAYSWIFT && NUMERICSWIFT_PLOTSWIFT
 

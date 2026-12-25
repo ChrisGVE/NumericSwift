@@ -23,6 +23,8 @@
 //   dot(vec, vec)      → .scalar (1×1 coercion §4.3a)
 //   matrix from values dict → .matrix (variable binding)
 //   complex from values dict → .complex (variable binding)
+//
+// Licensed under the Apache License, Version 2.0.
 
 import XCTest
 @testable import NumericSwift

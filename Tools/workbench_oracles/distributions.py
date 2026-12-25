@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# Licensed under the Apache License, Version 2.0.
 """Oracle generator for the NumericSwift workbench — Distributions domain.
 
 Computes bit-exact reference values with scipy.stats and freezes them as the

@@ -12,6 +12,8 @@
 //   so the threshold is 1.15 — 15% overhead headroom vs the legacy scalar path.
 //
 // Gate state: ACTIVE (Phase 3 unified evaluator shipped).
+//
+// Licensed under the Apache License, Version 2.0.
 
 import Foundation
 import NumericSwift

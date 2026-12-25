@@ -15,6 +15,8 @@
 //               leg does not exist yet. It is NOT treated as PASS.
 //   • SKIP    — gate was deliberately excluded from this run (e.g. via CLI).
 //   • ERROR   — an unexpected exception occurred during measurement.
+//
+// Licensed under the Apache License, Version 2.0.
 
 import Foundation
 

@@ -44,6 +44,8 @@
 // Other agents are concurrently authoring Tasks 26 and 27 test files.
 //
 // swiftlint:disable type_body_length file_length function_body_length
+//
+// Licensed under the Apache License, Version 2.0.
 
 import XCTest
 @testable import NumericSwift

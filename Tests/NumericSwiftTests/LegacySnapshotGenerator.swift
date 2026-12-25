@@ -17,6 +17,8 @@
 //
 // Fixture output path (resolved at compile time):
 //   Tests/NumericSwiftTests/Fixtures/LegacySnapshot.json
+//
+// Licensed under the Apache License, Version 2.0.
 
 import Foundation
 import XCTest

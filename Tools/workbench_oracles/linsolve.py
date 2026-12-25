@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# Licensed under the Apache License, Version 2.0.
 """Oracle generator for the NumericSwift workbench — LinAlg linear-system solvers.
 
 Computes bit-exact reference solutions with numpy/scipy and freezes them as the
