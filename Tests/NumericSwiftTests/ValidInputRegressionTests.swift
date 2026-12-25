@@ -42,6 +42,13 @@ final class ValidInputRegressionTests: XCTestCase {
     assertClose(betainc(1e10, 1e10, 0.5), 0.5, "mean")
   }
 
+  /// Beyond 1e154 the products in the continued fraction overflow; mpmath.
+  func testBetaincWithOneHugeParameter() {
+    assertClose(betainc(1, 1e160, 1e-161), 0.09516258196404043, "b 1e160")
+    assertClose(FDistribution(dfn: 1e200, dfd: 1).cdf(5), 0.6547208460185769, "dfn 1e200")
+    assertClose(TDistribution(df: 1e300).cdf(1), 0.8413447460685429, "df 1e300")
+  }
+
   func testBetaincRejectsParametersOutsideItsDomain() {
     XCTAssertTrue(betainc(-1.5, 2, 0.5).isNaN)
     XCTAssertTrue(betainc(2, .infinity, 0.5).isNaN)
@@ -75,6 +82,15 @@ final class ValidInputRegressionTests: XCTestCase {
   func testGammainccKeepsItsDigitsInTheUpperTail() {
     assertClose(gammaincc(1, 50), 1.9287498479639183e-22, "1, 50")
     assertClose(gammaincc(200, 300), 3.3711032555258874e-10, "200, 300")
+    // Small shape: mpmath.
+    assertClose(gammaincc(1.1e-12, 0.5787), 5.218736641181791e-13, "1.1e-12, 0.5787")
+    assertClose(gammaincc(1e-10, 0.5), 5.597735948054988e-11, "1e-10, 0.5")
+    assertClose(gammaincc(0.001, 1.0), 0.0002196083575855564, "0.001, 1.0")
+    assertClose(gammaincc(0.05, 0.9), 0.013613573965436629, "0.05, 0.9")
+    assertClose(gammaincc(0.2, 1.1), 0.045037994556164765, "0.2, 1.1")
+    assertClose(gammaincc(0.45, 1.4), 0.08177467824139008, "0.45, 1.4")
+    assertClose(gammaincc(0.45, 0.001), 0.9495806165688119, "0.45, 0.001")
+    assertClose(gammaincc(1e-05, 1e-30), 0.0006847688921913424, "1e-05, 1e-30")
   }
 
   func testGammaincAtInfiniteArguments() {
@@ -105,6 +121,8 @@ final class ValidInputRegressionTests: XCTestCase {
     XCTAssertEqual(besselk(2, 1e-200), .infinity)
     XCTAssertEqual(besselk(0, 1e20), 0)
     XCTAssertEqual(besselk(3, 1000), 0)
+    // Known without 2^31 steps of the recurrence.
+    XCTAssertEqual(besselk(Int(Int32.max), 1e12), 0)
   }
 
   func testBesseliWithLargeOrderOrArgument() {
@@ -151,6 +169,20 @@ final class ValidInputRegressionTests: XCTestCase {
     XCTAssertTrue(czeta(Complex(re: 0.5, im: 1e8)).re.isNaN, "beyond the documented limit")
   }
 
+  /// 1 − s rounds next to the pole at 1, so the functional equation fails here. mpmath.
+  func testZetaJustBelowZero() {
+    for s in [-1e-17, -1e-16, -1e-15] { assertClose(zeta(s), -0.5, "zeta(\(s))") }
+    assertClose(zeta(-1e-08), -0.49999999081061475, "zeta(-1e-08)")
+    assertClose(zeta(-0.001), -0.49908206364523694, "zeta(-0.001)")
+    assertClose(zeta(-0.3), -0.29381306812972124, "zeta(-0.3)")
+    assertClose(zeta(-0.499), -0.20824737763023324, "zeta(-0.499)")
+    assertClose(zeta(-0.501), -0.2075256685539158, "zeta(-0.501)")
+    assertClose(zeta(-1.5), -0.025485201889833036, "zeta(-1.5)")
+    let nearZero = czeta(Complex(re: -1e-15, im: 1e-14))
+    assertClose(nearZero.re, -0.5, "czeta, re")
+    assertClose(nearZero.im, -9.189385332046728e-15, "czeta, im")
+  }
+
   // MARK: - Quantiles
 
   func testQuantilesFarBelowOne() {
@@ -167,6 +199,25 @@ final class ValidInputRegressionTests: XCTestCase {
     let beta = BetaDistribution(a: 1000, b: 1)
     assertClose(beta.ppf(0.5), 0.9993070929904525, relative: 1e-15, "0.5")
     assertClose(beta.ppf(0.999), 0.9999989995001669, relative: 1e-15, "0.999")
+  }
+
+  /// For very large parameters the rounded density stopped the iteration far from the quantile.
+  func testQuantilesWithHugeParametersInvertTheCdf() {
+    for shape in [1e13, 1e15, 3e15, 1e16, 1e18] {
+      let gamma = GammaDistribution(shape: shape)
+      let chi2 = ChiSquaredDistribution(df: shape)
+      let beta = BetaDistribution(a: shape, b: shape)
+      let f = FDistribution(dfn: shape, dfd: shape)
+      // The distribution covers few numbers of type Double here: 1 ulp moves the cdf by this much.
+      let step = max(1e-9, 2 * shape.ulp / shape.squareRoot())
+      for p in [0.001, 0.1, 0.5, 0.9, 0.975] {
+        XCTAssertEqual(gamma.cdf(gamma.ppf(p)), p, accuracy: step, "gamma \(shape)")
+        XCTAssertEqual(chi2.cdf(chi2.ppf(p)), p, accuracy: step, "chi2 \(shape)")
+        XCTAssertEqual(beta.cdf(beta.ppf(p)), p, accuracy: step, "beta \(shape)")
+        XCTAssertEqual(f.cdf(f.ppf(p)), p, accuracy: step, "F \(shape)")
+      }
+    }
+    assertClose(ChiSquaredDistribution(df: 1e16).ppf(0.9), 1.000000018123876e16, relative: 1e-15, "chi2")
   }
 
   func testFQuantileWithTwoDenominatorDegreesOfFreedom() {
@@ -249,6 +300,20 @@ final class ValidInputRegressionTests: XCTestCase {
     }
   }
 
+  /// The squares of these data are not in the range of Double. scipy.stats.pearsonr of the
+  /// unscaled data; the coefficient does not depend on the scale.
+  func testPearsonrOfVeryLargeAndVerySmallData() throws {
+    for scale in [1.0, 1e-90, 1e-170, 1e200] {
+      let x = [1.0, 5, 3, 4].map { $0 * scale }
+      let y = [2.0, 1, 7, 3].map { $0 * scale }
+      let result = try XCTUnwrap(pearsonr(x, y))
+      assertClose(result.statistic, -0.16698191642534493, "r, scale \(scale)")
+      assertClose(result.pvalue, 0.833018083574655, "p, scale \(scale)")
+    }
+    let withNaN = try XCTUnwrap(pearsonr([1, .nan, 3, 4], [2, 1, 7, 3]))
+    XCTAssertTrue(withNaN.statistic.isNaN && withNaN.pvalue.isNaN)
+  }
+
   // MARK: - Number theory (reference: Python integers)
 
   func testDigitCountAtPowersOfTheBase() {
@@ -287,6 +352,13 @@ final class ValidInputRegressionTests: XCTestCase {
     let above = Complex(re: 22.0.nextUp, im: 1).tanh
     XCTAssertEqual((below - above).abs, 0, accuracy: 1e-15)
     XCTAssertEqual(above.im, below.im, accuracy: abs(below.im) * 1e-12)
+  }
+
+  func testComplexTangentOfNaN() {
+    for z in [Complex(re: .nan, im: 0), Complex(re: .nan, im: 1), Complex(re: 1, im: .nan)] {
+      XCTAssertTrue(z.tanh.re.isNaN, "tanh(\(z))")
+      XCTAssertTrue(Complex(re: z.im, im: z.re).tan.im.isNaN, "tan")
+    }
   }
 
   /// sinh(z) / cosh(z) lost the digits of the imaginary part as |Re z| grew; at 22 + i none was left.

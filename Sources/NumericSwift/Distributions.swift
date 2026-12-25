@@ -45,7 +45,7 @@ private func standardGammaQuantile(_ p: Double, shape: Double) -> Double {
     lower: p, upper: 1.0 - p, start: shape,
     cdf: { gammainc(shape, $0) },
     sf: { gammaincc(shape, $0) },
-    pdf: { Foundation.exp((shape - 1) * Foundation.log($0) - $0 - lgamma(shape)) })
+    logSlope: { shape * SaddlePoint.poissonWeight(shape, mean: $0) })
 }
 
 // MARK: - Random Number Generators
@@ -573,7 +573,7 @@ public struct ChiSquaredDistribution {
     return gammainc(df / 2.0, z / 2.0)
   }
 
-  /// Percent point function using Newton-Raphson.
+  /// Percent point function (quantile), by a bracketed Newton iteration on the smaller tail.
   public func ppf(_ p: Double) -> Double {
     if let g = ppfDomainGuard(p, lower: loc, upper: .infinity) { return g }
     return loc + scale * 2.0 * standardGammaQuantile(p, shape: df / 2.0)
@@ -683,14 +683,17 @@ public struct FDistribution {
     return fCdf(z, dfn: dfn, dfd: dfd)
   }
 
-  /// Percent point function using Newton-Raphson.
+  /// Percent point function (quantile), by a bracketed Newton iteration on the smaller tail.
   public func ppf(_ p: Double) -> Double {
     if let g = ppfDomainGuard(p, lower: loc, upper: .infinity) { return g }
     let quantile = positiveQuantile(
       lower: p, upper: 1.0 - p, start: 1.0,
       cdf: { fCdf($0, dfn: dfn, dfd: dfd) },
       sf: { fCdf(1 / $0, dfn: dfd, dfd: dfn) },
-      pdf: { Foundation.exp(logPdfStandard($0)) })
+      logSlope: {
+        betaPowerTerm(
+          dfn / 2.0, dfd / 2.0, x: 1 / (1 + dfd / (dfn * $0)), y: 1 / (1 + dfn * $0 / dfd))
+      })
     return loc + scale * quantile
   }
 
@@ -794,7 +797,7 @@ public struct GammaDistribution {
     return gammainc(shape, z)
   }
 
-  /// Percent point function using Newton-Raphson.
+  /// Percent point function (quantile), by a bracketed Newton iteration on the smaller tail.
   public func ppf(_ p: Double) -> Double {
     if let g = ppfDomainGuard(p, lower: loc, upper: .infinity) { return g }
     return loc + scale * standardGammaQuantile(p, shape: shape)
@@ -897,7 +900,7 @@ public struct BetaDistribution {
     return betainc(a, b, z)
   }
 
-  /// Percent point function using Newton-Raphson.
+  /// Percent point function (quantile), by a bracketed Newton iteration on the smaller tail.
   public func ppf(_ p: Double) -> Double {
     if let g = ppfDomainGuard(p, lower: loc, upper: loc + scale) { return g }
     // Solve for the distance to the nearer end of the support, which can be very small.
@@ -911,14 +914,11 @@ public struct BetaDistribution {
   private static func quantileBelowHalf(
     _ a: Double, _ b: Double, lower: Double, upper: Double
   ) -> Double {
-    let logBeta = lgamma(a) + lgamma(b) - lgamma(a + b)
     return positiveQuantile(
       lower: lower, upper: upper, start: min(a / (a + b), 0.25), upperBound: 0.5,
       cdf: { regularizedBeta(a, b, x: $0, y: 1 - $0) },
       sf: { regularizedBeta(b, a, x: 1 - $0, y: $0) },
-      pdf: {
-        Foundation.exp((a - 1) * Foundation.log($0) + (b - 1) * Darwin.log1p(-$0) - logBeta)
-      })
+      logSlope: { betaPowerTerm(a, b, x: $0, y: 1 - $0) / (1 - $0) })
   }
 
   /// Random variate sampling using gamma ratio.
@@ -1063,9 +1063,17 @@ public func pearsonr(_ x: [Double], _ y: [Double]) -> TestResult? {
   var sumX2 = 0.0
   var sumY2 = 0.0
 
+  // Scaled by a power of 2, which changes no digit: the squares of very large or very small
+  // deviations are not in the range of Double.
+  let scaleX = (x.map { abs($0 - meanX) }.max() ?? 0).binade
+  let scaleY = (y.map { abs($0 - meanY) }.max() ?? 0).binade
+  guard scaleX > 0, scaleY > 0 else {
+    return TestResult(statistic: .nan, pvalue: .nan)
+  }
+
   for i in 0..<x.count {
-    let dx = x[i] - meanX
-    let dy = y[i] - meanY
+    let dx = (x[i] - meanX) / scaleX
+    let dy = (y[i] - meanY) / scaleY
     sumXY += dx * dy
     sumX2 += dx * dx
     sumY2 += dy * dy

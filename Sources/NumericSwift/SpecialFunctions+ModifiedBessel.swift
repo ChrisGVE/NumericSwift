@@ -19,7 +19,8 @@ private let rescaleExponent = 800
 /// Modified Bessel function of the first kind: Iₙ(x)
 ///
 /// Evaluated by its power series. All terms are positive, so no digits cancel; about x/2
-/// of them are needed.
+/// of them are needed. The relative error grows with the order: about 1e-13 at 1e4 and 1e-9
+/// at 1e6.
 public func besseli(_ n: Int, _ x: Double) -> Double {
   // `abs(Int.min)` traps; an order outside Int32 range is not meaningful → NaN.
   guard let order = Int32(exactly: n), x.isFinite else { return .nan }
@@ -116,6 +117,15 @@ public func besselk(_ n: Int, _ x: Double) -> Double {
 
   let absN = Int(order.magnitude)
   if absN == 0 { return scalbn(previous, exponent) }
+
+  // Leading term of the expansion for large order: far outside the range of Double the
+  // answer is known without the recurrence.
+  let root = Darwin.hypot(Double(absN), x)
+  let logEstimate =
+    -root - Double(absN) * Darwin.log(x / (Double(absN) + root))
+    + 0.5 * Darwin.log(.pi / (2 * root))
+  if logEstimate > 712 { return .infinity }
+  if logEstimate < -750 { return 0 }
 
   for m in 1..<max(absN, 1) {
     let next = previous + (2 * Double(m) / x) * current

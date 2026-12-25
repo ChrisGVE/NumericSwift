@@ -23,11 +23,12 @@ import Darwin
 ///   - upperBound: Largest value the quantile can have.
 ///   - cdf: Distribution function.
 ///   - sf: Survival function 1 − cdf, accurate where it is small.
-///   - pdf: Density. It sets the length of the steps and not the result.
+///   - logSlope: Derivative of the distribution function with respect to ln x, that is, x times
+///     the density. It sets the length of the steps and not the result.
 /// - Returns: The quantile; 0 when it is below the smallest positive number.
 func positiveQuantile(
   lower: Double, upper: Double, start: Double, upperBound: Double = .greatestFiniteMagnitude,
-  cdf: (Double) -> Double, sf: (Double) -> Double, pdf: (Double) -> Double
+  cdf: (Double) -> Double, sf: (Double) -> Double, logSlope: (Double) -> Double
 ) -> Double {
   let useLower = lower <= upper
   let target = Darwin.log(useLower ? lower : upper)
@@ -43,12 +44,14 @@ func positiveQuantile(
     if excess == 0 { return x }
     if excess > 0 { high = x } else { low = x }
 
-    let slope = pdf(x) * x / tail
+    let slope = logSlope(x) / tail
     var next = x * Darwin.exp(-excess / slope)
-    if !(slope > 0 && slope.isFinite && next > low && next < high) {
-      next = low.squareRoot() * high.squareRoot()
+    // A short step far from the target comes from a wrong slope, not from a solution.
+    let stalled = abs(next - x) <= 2 * x.ulp && abs(excess) > 1e-6
+    if !(slope > 0 && slope.isFinite && next > low && next < high) || stalled {
+      next = high < 2 * low ? low + (high - low) / 2 : low.squareRoot() * high.squareRoot()
     }
-    if abs(next - x) <= 2 * x.ulp || high <= low.nextUp {
+    if (abs(next - x) <= 2 * x.ulp && abs(excess) <= 1e-6) || high <= low.nextUp {
       // Nothing representable is left below the smallest positive number.
       return high <= Double.leastNonzeroMagnitude.nextUp ? 0 : next
     }

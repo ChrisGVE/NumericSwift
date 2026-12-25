@@ -12,12 +12,16 @@
 import Darwin
 
 /// Parameter size from which the uniform expansion is used. Its first omitted term is of
-/// relative size 1/a^1.5, below 1e-14 here.
+/// relative size 1/a^1.5 with a small coefficient, below 1e-14 here.
 private let uniformLimit = 1.0e8
 
 /// Bound on the terms of a series or continued fraction. Below ``uniformLimit`` at most
 /// about 1e5 are needed; the bound only makes sure that every call returns.
 private let maxTerms = 2_000_000
+
+/// Parameter size from which the beta function is replaced by its limit, the gamma function.
+/// The relative error is about 1 / size.
+private let gammaLimit = 1.0e100
 
 // MARK: - Incomplete beta
 
@@ -38,6 +42,9 @@ func regularizedBeta(_ a: Double, _ b: Double, x: Double, y: Double) -> Double {
   if y <= 0 { return 1 }
 
   if min(a, b) > uniformLimit { return uniformBeta(a, b, x: x, y: y) }
+  // The products in the fraction would leave the range of Double.
+  if b > gammaLimit { return gammainc(a, -b * (x < 0.5 ? Darwin.log1p(-x) : Darwin.log(y))) }
+  if a > gammaLimit { return gammaincc(b, -a * (y < 0.5 ? Darwin.log1p(-y) : Darwin.log(x))) }
 
   // The fraction converges quickly for x below this point; beyond it use I_x(a,b) = 1 − I_y(b,a).
   // Decided once: with x next to the point, rounding can put y above its own point as well.
@@ -81,7 +88,7 @@ private func betaFraction(_ a: Double, _ b: Double, x: Double, y: Double) -> Dou
 }
 
 /// x^a·y^b / B(a,b)
-private func betaPowerTerm(_ a: Double, _ b: Double, x: Double, y: Double) -> Double {
+func betaPowerTerm(_ a: Double, _ b: Double, x: Double, y: Double) -> Double {
   let total = a + b
   let difference = SaddlePoint.difference(b, x, a, y)  // (a+b)·x − a
   let exponent =
@@ -136,6 +143,10 @@ private func regularizedGamma(_ a: Double, _ x: Double) -> (lower: Double, upper
     return uniformGamma(a, x)
   }
   if x < a + 1 {
+    if a < 0.5 {
+      let upper = smallShapeUpper(a, x)
+      return upper < 0.5 ? (1 - upper, upper) : (gammaSeries(a, x), upper)
+    }
     let lower = gammaSeries(a, x)
     return (lower, 1 - lower)
   }
@@ -153,6 +164,33 @@ private func gammaSeries(_ a: Double, _ x: Double) -> Double {
     if term < sum * 1.0e-16 { break }
   }
   return sum * SaddlePoint.poissonWeight(a, mean: x)
+}
+
+/// Q(a,x) for a < ½ and x < a + 1. P is close to 1 for small a, so 1 − P has few digits.
+///
+/// P = x^a/Γ(1+a) · (1 + a·Σ (−x)ⁿ/(n!(a+n))); both parts of 1 − P are formed without the 1.
+private func smallShapeUpper(_ a: Double, _ x: Double) -> Double {
+  var sum = 0.0
+  var power = 1.0
+  for n in 1...60 {
+    power *= -x / Double(n)
+    let term = power / (a + Double(n))
+    sum += term
+    if abs(term) <= abs(sum) * 1.0e-17 { break }
+  }
+  let exponent = a * Darwin.log(x) - logGammaOnePlus(a)
+  return -Darwin.expm1(exponent) - Darwin.exp(exponent) * a * sum
+}
+
+/// ζ(k)/k for k = 2…16.
+private let zetaOverIndex = (2...16).map { zeta(Double($0)) / Double($0) }
+
+/// ln Γ(1+a) for 0 < a < ½, with its digits for small a, where 1 + a has lost those of a.
+private func logGammaOnePlus(_ a: Double) -> Double {
+  guard a < 0.1 else { return Darwin.lgamma(1 + a) }
+  // −γa + Σ ζ(k)·(−a)^k / k
+  let sum = zetaOverIndex.reversed().reduce(0) { -a * ($0 + $1) }
+  return -a * (MathConstants.eulerGamma + sum)
 }
 
 /// Q(a,x) by its continued fraction (DLMF 8.9.2), Lentz's method.

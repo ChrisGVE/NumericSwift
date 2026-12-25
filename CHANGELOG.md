@@ -29,8 +29,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   upper tail, where it returned 0. Infinite arguments of the gamma functions give the limits.
 - `besselk` is accurate for arguments above 2 (`besselk(0, 2.5)` gave 20.77 instead of 0.0623), and
   `besseli` for large orders.
-- `zeta` is accurate between 0 and 1 (`zeta(0.5)` gave -1.375 instead of -1.460), and `czeta`
-  everywhere up to an imaginary part of 1e7. Beyond that it returns NaN.
+- `zeta` is accurate between 0 and 1 (`zeta(0.5)` gave -1.375 instead of -1.460) and just below 0,
+  where it could give infinity. `czeta` is accurate in the whole plane up to an imaginary part of
+  1e7, with a relative error that grows with it to about 1e-9. Beyond that it returns NaN.
 - The quantiles of the gamma, chi-squared, F, and beta distributions are no longer cut off at 0.001
   and 0.999, and `FDistribution.ppf` works with `dfd` = 2.
 - `BinomialDistribution` works for more than about 1000 trials; `pmf` and `cdf` gave infinity.
@@ -38,7 +39,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   return. `ppf` and `cdf` take about the same time for every rate, and `rvs` no longer stops the
   program in a very rare draw.
 - `pearsonr` and `spearmanr` keep the coefficient within -1 and 1 for collinear data, where rounding
-  made the p-value NaN.
+  made the p-value NaN, and work for data whose squares leave the range of `Double`.
 - `NumberTheory.digitCount` is right at powers of the base, `carmichael` for prime powers above 2^53,
   and `modInverse` for negative values and for a modulus above 2^62, where it stopped the program.
 - `Complex.tanh` and `Complex.tan` give the limit for large arguments instead of NaN, and keep the

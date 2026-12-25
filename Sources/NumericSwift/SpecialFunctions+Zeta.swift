@@ -23,6 +23,10 @@ private let bernoulliOverFactorial: [Double] = {
   }
 }()
 
+/// Real part below which the functional equation is used. Between it and 0, 1 − s would lie
+/// next to the pole at 1 and round, while the summation holds there as well.
+private let reflectionLimit = -0.5
+
 // MARK: - Real argument
 
 /// Riemann zeta function ζ(s): Σ_{n=1}^∞ 1/n^s for s > 1, and its analytic continuation
@@ -35,7 +39,7 @@ public func zeta(_ s: Double) -> Double {
     return -0.5
   }
 
-  if s < 0 {
+  if s < reflectionLimit {
     if s.truncatingRemainder(dividingBy: 2) == 0 {
       return 0
     }
@@ -104,7 +108,8 @@ private let czetaImaginaryLimit = 1.0e7
 
 /// Complex Riemann zeta function ζ(s)
 ///
-/// The number of terms grows with |Im s|. Above |Im s| = 1e7 the function returns NaN, as
+/// The number of terms grows with |Im s|, and so does the relative error: about 1e-11 at
+/// |Im s| = 1e3 and 1e-9 at 1e6. Above |Im s| = 1e7 the function returns NaN, as
 /// `scipy.special.zeta` does above its own limit of 1e9.
 public func czeta(_ s: Complex) -> Complex {
   // Special case: pole at s = 1
@@ -127,8 +132,7 @@ public func czeta(_ s: Complex) -> Complex {
     return Complex(re: mirrored.re, im: -mirrored.im)
   }
 
-  // For Re(s) < 0, use the reflection formula
-  if s.re < 0 {
+  if s.re < reflectionLimit {
     return czetaReflection(s)
   }
 
@@ -154,7 +158,7 @@ private func czetaReflection(_ s: Complex) -> Complex {
   return 2.0 * logFactor.exp * czetaEulerMaclaurin(mirrored)
 }
 
-/// Euler–Maclaurin summation for Re s ≥ 0, s ≠ 1. The number of terms is chosen so that
+/// Euler–Maclaurin summation for Re s ≥ −½, s ≠ 1. The number of terms is chosen so that
 /// each correction is smaller than the one before by a factor of about 40.
 private func czetaEulerMaclaurin(_ s: Complex) -> Complex {
   /// n^(−s)
