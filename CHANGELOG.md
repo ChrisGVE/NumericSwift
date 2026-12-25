@@ -27,6 +27,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `betainc`, `gammainc`, and `gammaincc` are accurate for large parameters, and with them the
   distribution functions of t, F, beta, gamma, and chi-squared. `gammaincc` keeps its digits in the
   upper tail, where it returned 0. Infinite arguments of the gamma functions give the limits.
+- `besselk` is accurate for arguments above 2 (`besselk(0, 2.5)` gave 20.77 instead of 0.0623), and
+  `besseli` for large orders.
 - The conjugate transpose of a real matrix in an expression respects
   `LinAlg.maxEvaluatorMatrixElements`, as that of a complex matrix did.
 - The documentation of `erfinv` states its measured precision. It claimed about 15 digits

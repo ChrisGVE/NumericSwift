@@ -84,4 +84,39 @@ final class ValidInputRegressionTests: XCTestCase {
     XCTAssertTrue(gammainc(.infinity, .infinity).isNaN)
     XCTAssertTrue(gammainc(-1, 2).isNaN)
   }
+
+  // MARK: - Modified Bessel functions
+
+  func testBesselkBetweenTheSeriesAndLargeArguments() {
+    // mpmath
+    let cases: [(n: Int, x: Double, value: Double)] = [
+      (0, 2.0, 0.11389387274953344), (1, 2.0, 0.13986588181652243),
+      (0, 2.5, 0.06234755320036619), (1, 3, 0.040156431128194184),
+      (5, 3, 0.9377736023868081), (50, 4, 2.489731738932574e+47),
+      (0, 10, 1.778006231616765e-05), (10, 100, 7.6554279773881e-45),
+      (2, 700, 4.6831281768188284e-306), (1000, 800, 2.1873066580240859e-103),
+      (-5, 3, 0.9377736023868081),
+    ]
+    for (n, x, value) in cases { assertClose(besselk(n, x), value, "K_\(n)(\(x))") }
+  }
+
+  func testBesselkAtTheEndsOfItsRange() {
+    XCTAssertEqual(besselk(Int(Int32.max), 1), .infinity)
+    XCTAssertEqual(besselk(2, 1e-200), .infinity)
+    XCTAssertEqual(besselk(0, 1e20), 0)
+    XCTAssertEqual(besselk(3, 1000), 0)
+  }
+
+  func testBesseliWithLargeOrderOrArgument() {
+    // mpmath
+    let cases: [(n: Int, x: Double, value: Double)] = [
+      (100, 121, 9.242837073444295e+33), (0, 21, 115513961.92215806),
+      (5, 26, 9439265984.844795), (0, 700, 1.5295933476718737e+302),
+      (100, 500, 1.163773286860437e+211), (3000, 2000, 11382239.42468636),
+    ]
+    for (n, x, value) in cases { assertClose(besseli(n, x), value, "I_\(n)(\(x))") }
+    XCTAssertEqual(besseli(1000, 1500), .infinity)
+    XCTAssertEqual(besseli(3, -1000), -.infinity)
+    XCTAssertEqual(besseli(100_000, 1), 0)
+  }
 }
