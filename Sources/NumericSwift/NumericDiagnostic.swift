@@ -72,7 +72,7 @@ public enum NumericDiagnostic: Sendable, Equatable, CustomStringConvertible {
     /// - Parameters:
     ///   - method: Short identifier for the algorithm or method (e.g. `"tDist.ppf"`).
     ///   - reason: Human-readable description of the violated precondition
-    ///             (e.g. `"|p| > 0.9999 — tail precision is ~5 digits"`).
+    ///             (e.g. `"cond ≈ 1e13 — the solution has few correct digits"`).
     case outsideEnvelope(method: String, reason: String)
 
     /// The algorithm converged but achieved fewer significant digits than

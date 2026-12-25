@@ -1264,24 +1264,12 @@ public func tPPF(_ p: Double, _ df: Double) -> Double {
     return .nan
   }
 
-  var x = Darwin.sqrt(2.0) * erfinv(2.0 * p - 1.0)
-
-  for _ in 0..<50 {
-    let cdfVal = tCDF(x, df)
-    let pdfVal = tPDF(x, df)
-    guard pdfVal > 1e-30 else { break }
-    let dx = (cdfVal - p) / pdfVal
-    x -= dx
-    if abs(dx) < 1e-10 { break }
-  }
-
-  return x
+  return tQuantile(p, df: df)
 }
 
 /// Student's t-distribution PDF.
 public func tPDF(_ x: Double, _ df: Double) -> Double {
-  let coef = Darwin.exp(lgamma((df + 1) / 2.0) - lgamma(df / 2.0)) / Darwin.sqrt(df * .pi)
-  return coef * Darwin.pow(1.0 + x * x / df, -(df + 1) / 2.0)
+  return Darwin.exp(tLogDensity(x, df: df))
 }
 
 /// F-distribution CDF.

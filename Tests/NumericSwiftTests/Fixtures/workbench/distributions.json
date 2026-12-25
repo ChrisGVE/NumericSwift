@@ -1939,10 +1939,7 @@
       "t_ppf"
     ],
     "tol": {
-      "t_ppf": 0.0001
-    },
-    "inEnvelope": {
-      "t_ppf": false
+      "t_ppf": 1e-09
     }
   },
   {
@@ -1963,10 +1960,7 @@
       "t_ppf"
     ],
     "tol": {
-      "t_ppf": 0.0001
-    },
-    "inEnvelope": {
-      "t_ppf": false
+      "t_ppf": 1e-09
     }
   },
   {
@@ -1987,10 +1981,7 @@
       "t_ppf"
     ],
     "tol": {
-      "t_ppf": 0.0001
-    },
-    "inEnvelope": {
-      "t_ppf": false
+      "t_ppf": 1e-09
     }
   },
   {
@@ -2011,10 +2002,7 @@
       "t_ppf"
     ],
     "tol": {
-      "t_ppf": 0.0001
-    },
-    "inEnvelope": {
-      "t_ppf": false
+      "t_ppf": 1e-09
     }
   },
   {
@@ -2035,10 +2023,7 @@
       "t_ppf"
     ],
     "tol": {
-      "t_ppf": 0.0001
-    },
-    "inEnvelope": {
-      "t_ppf": false
+      "t_ppf": 1e-09
     }
   },
   {

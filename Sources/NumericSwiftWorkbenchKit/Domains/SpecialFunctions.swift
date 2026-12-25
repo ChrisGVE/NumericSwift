@@ -20,12 +20,9 @@
 //
 //  ## Self-awareness
 //
-//  Exactly one strategy has out-of-envelope cases: `erfinv` in its documented
-//  extreme far tail (|x| > 1 − 1e-11; CLAUDE.md "Known Limitations" §1). There
-//  the `erfinv` closure delegates to ``erfinvDiagnosed(_:)`` and forwards the
-//  ``NumericDiagnostic/outsideEnvelope(method:reason:)`` it emits. All other
-//  functions are accurate vs scipy across their whole tested domain, so every
-//  one of their cases is in-envelope and they emit no diagnostic.
+//  All functions are accurate against scipy across their whole tested domain, so every case
+//  is in-envelope and must not warn. The `erfinv` closure calls ``erfinvDiagnosed(_:)``, so a
+//  diagnostic from the library would show up; it had one for the far tail until NUM-11.
 //
 //  Inputs (carried through the JSON `inputs` bag, see ``InputValue``):
 //    • `func`        — the strategy/function name (provenance; also selects the
@@ -58,8 +55,7 @@ extension Workbench {
 /// Populate `registry` with the SpecialFunctions strategies.
 ///
 /// Each closure reads exactly the inputs its function needs and returns the
-/// scalar result. Only `erfinv` carries a diagnostic (its documented far-tail
-/// limitation); every other function returns an empty diagnostic list.
+/// scalar result. Only `erfinv` goes through an overload that can carry a diagnostic.
 @Sendable
 public func registerSpecialFunctionsStrategies(into registry: inout StrategyRegistry) {
 
@@ -75,8 +71,7 @@ public func registerSpecialFunctionsStrategies(into registry: inout StrategyRegi
         guard let x = inputs["x"]?.doubleValue else { return nil }
         return StrategyResult(value: NumericSwift.erfc(x))
     }
-    // erfinv — delegates to the diagnosed overload so the documented extreme
-    // far-tail limitation surfaces as an `outsideEnvelope` diagnostic.
+    // erfinv, through the overload that can carry a diagnostic.
     registry.register(id: "erfinv") { inputs in
         guard let x = inputs["x"]?.doubleValue else { return nil }
         let r = erfinvDiagnosed(x)
@@ -186,7 +181,7 @@ public func registerSpecialFunctionsStrategies(into registry: inout StrategyRegi
 /// NumericSwift matches scipy.special to ~12 digits for most of these functions;
 /// the looser bounds reflect series / AGM / continued-fraction conditioning at
 /// the harder arguments, NOT a self-awareness limitation. Those deviations are
-/// reported flags only — the hard gate is the `erfinv` extreme-tail diagnostic.
+/// reported flags only.
 /// Tiers widen progressively (trivial → hard → edge) to keep the reported
 /// in-envelope checks honest without masking a real regression.
 @Sendable
@@ -201,11 +196,8 @@ public func makeSpecialFunctionsEnvelopeRegistry() -> EnvelopeRegistry {
         "erf": (1e-13, 1e-12, 1e-12),
         "erfc": (1e-13, 1e-12, 1e-12),
 
-        // erfinv / erfcinv: Winitzki approximation + two Halley refinement steps.
-        // The far-tail region (|x| > 1 − 1e-11) loses precision due to the
-        // log-domain cancellation in the initial approximation; the edge tier
-        // reflects this documented limitation (CLAUDE.md Known Limitations §1).
-        "erfinv": (1e-11, 1e-9, 1e-7),
+        // erfinv / erfcinv: Winitzki approximation, refined to full precision in both tails.
+        "erfinv": (1e-13, 1e-12, 1e-12),
         "erfcinv": (1e-11, 1e-9, 1e-7),
 
         // Beta / incomplete beta: series + continued-fraction expansion. Near the

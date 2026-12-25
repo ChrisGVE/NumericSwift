@@ -139,10 +139,10 @@ final class SpecialFunctionsReferenceTests: XCTestCase {
     }
   }
 
-  /// erfcinv domain boundaries.
+  /// erfcinv domain boundaries, as scipy.special.erfcinv.
   func testErfcinvBoundaries() {
-    XCTAssertTrue(NumericSwift.erfcinv(0.0).isNaN)
-    XCTAssertTrue(NumericSwift.erfcinv(2.0).isNaN)
+    XCTAssertEqual(NumericSwift.erfcinv(0.0), .infinity)
+    XCTAssertEqual(NumericSwift.erfcinv(2.0), -.infinity)
     XCTAssertTrue(NumericSwift.erfcinv(-0.1).isNaN)
   }
 

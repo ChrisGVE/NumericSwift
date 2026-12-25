@@ -32,6 +32,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `zeta` is accurate between 0 and 1 (`zeta(0.5)` gave -1.375 instead of -1.460) and just below 0,
   where it could give infinity. `czeta` is accurate in the whole plane up to an imaginary part of
   1e7, with a relative error that grows with it to about 1e-9. Beyond that it returns NaN.
+- `erfinv` has a relative error below 1e-14 up to the last number before ±1, where it had 3 digits
+  left. `erfcinv` works below 1e-16, where it gave infinity, and returns ±infinity at 0 and 2 as
+  SciPy does. `NormalDistribution.ppf` is as precise in both tails.
+- `TDistribution.ppf` and `tPPF` have a relative error below 1e-12 in the centre and in both tails,
+  and the density keeps its digits for large `df`. `erfinvDiagnosed` and `ppfDiagnosed` no longer
+  report a loss of precision, and `erfinvEnvelopeBoundary` and `TDistribution.ppfTailEnvelope` are 0.
 - The quantiles of the gamma, chi-squared, F, and beta distributions are no longer cut off at 0.001
   and 0.999, and `FDistribution.ppf` works with `dfd` = 2.
 - `BinomialDistribution` works for more than about 1000 trials; `pmf` and `cdf` gave infinity.

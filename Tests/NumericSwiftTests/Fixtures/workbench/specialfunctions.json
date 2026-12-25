@@ -1763,10 +1763,7 @@
       "erfinv"
     ],
     "tol": {
-      "erfinv": 1.0
-    },
-    "inEnvelope": {
-      "erfinv": false
+      "erfinv": 1e-10
     }
   },
   {
@@ -1785,10 +1782,7 @@
       "erfinv"
     ],
     "tol": {
-      "erfinv": 1.0
-    },
-    "inEnvelope": {
-      "erfinv": false
+      "erfinv": 1e-10
     }
   },
   {
@@ -1807,10 +1801,7 @@
       "erfinv"
     ],
     "tol": {
-      "erfinv": 1.0
-    },
-    "inEnvelope": {
-      "erfinv": false
+      "erfinv": 1e-10
     }
   },
   {
@@ -1829,10 +1820,7 @@
       "erfinv"
     ],
     "tol": {
-      "erfinv": 1.0
-    },
-    "inEnvelope": {
-      "erfinv": false
+      "erfinv": 1e-10
     }
   },
   {
@@ -1851,10 +1839,7 @@
       "erfinv"
     ],
     "tol": {
-      "erfinv": 1.0
-    },
-    "inEnvelope": {
-      "erfinv": false
+      "erfinv": 1e-10
     }
   },
   {

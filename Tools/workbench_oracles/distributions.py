@@ -13,17 +13,8 @@ Copied from the REFERENCE generator `integration.py`. Contract:
     NumericSwift (FP1 / FP3 vacuous-gate rule).
   * The domain is single-strategy-per-function: each distribution function is a
     strategy id (`normal_cdf`, `t_ppf`, `chi2_cdf`, …). `inEnvelope` is per
-    strategy. The one documented limitation (CLAUDE.md *Known Limitations §1*) is
-    the Student-t `ppf` extreme tails (`p < 1e-4` or `p > 0.9999`): those cases
-    are tagged `inEnvelope: {"t_ppf": false}`, so the gate requires NumericSwift
-    to emit an `outsideEnvelope` diagnostic for them. Every other function/case
-    is in-envelope (a correctness-vs-scipy gate).
-
-Strategy ids and their parameters MUST match `registerDistributionsStrategies`
-in `Sources/NumericSwiftWorkbenchKit/Domains/Distributions.swift`.
-
-Run:
-    /tmp/.nsoracle/bin/python Tools/workbench_oracles/distributions.py
+    strategy. No function has a documented limit, so every case is in-envelope
+    (a correctness-vs-scipy gate).
 """
 
 import json
@@ -218,11 +209,8 @@ def build():
                 )
                 idx += 1
 
-    # ── Edge (~10): the documented t_ppf extreme-tail out-of-envelope cases ───
-    # CLAUDE.md Known Limitations §1: Student-t ppf is ~5 digits for |p| > 0.9999.
-    # These MUST trip TDistribution.ppfDiagnosed's outsideEnvelope diagnostic.
-    # Loose tol (1e-4) reflects the documented ~5-digit accuracy; the gate is
-    # the *diagnostic*, not the numeric value.
+    # ── Edge (~10): t_ppf in the extreme tails ───
+    # These had about 5 digits and a diagnostic until NUM-9; the ids keep the old name.
     t_oov = [
         (1e-5, {"df": 5.0}),
         (5e-6, {"df": 10.0}),
@@ -239,17 +227,14 @@ def build():
                 "ppf",
                 p,
                 params=params,
-                tol=1e-4,
-                in_envelope=False,
+                tol=1e-9,
             )
         )
 
-    # In-envelope edge: t_ppf just INSIDE the envelope (|p| == 0.9999 boundary
-    # region) and other-family extremes — must NOT emit a diagnostic, and must
-    # stay within full-precision tol. This is the false-positive guard.
+    # Edge: t_ppf nearer the centre, and the extremes of other families.
     edge_ok = [
-        ("t", "ppf", 0.999, {"df": 5.0}, TOL["ppf"]),  # just inside (p < 0.9999)
-        ("t", "ppf", 0.001, {"df": 5.0}, TOL["ppf"]),  # just inside (p > 1e-4)
+        ("t", "ppf", 0.999, {"df": 5.0}, TOL["ppf"]),
+        ("t", "ppf", 0.001, {"df": 5.0}, TOL["ppf"]),
         ("normal", "ppf", 0.99999, {}, 1e-7),  # normal has no documented tail limit
         ("chi2", "cdf", 50.0, {"df": 4.0}, 1e-10),  # far tail cdf, full precision
         ("gamma", "cdf", 30.0, {"shape": 2.0}, 1e-10),

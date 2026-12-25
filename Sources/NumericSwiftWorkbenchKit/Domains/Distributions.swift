@@ -21,14 +21,9 @@
 //
 //  ## Self-awareness
 //
-//  The one documented limitation (CLAUDE.md *Known Limitations §1*) is the
-//  Student-t `ppf` extreme tails: only ~5 digits for `p < 1e-4` or `p > 0.9999`.
-//  Those cases are tagged `inEnvelope: {"t_ppf": false}` in the fixture. The
-//  `t_ppf` closure calls ``TDistribution/ppfDiagnosed(_:)`` (NOT the bare
-//  ``TDistribution/ppf(_:)``) so the tail diagnostic propagates; the library —
-//  not the harness — decides when to emit it. Every other function/case is
-//  in-envelope (a correctness-vs-scipy gate), and t_ppf central cases must NOT
-//  warn.
+//  No function here has a documented limit, so every case is in-envelope: a comparison with
+//  scipy that must not warn. The `t_ppf` closure calls ``TDistribution/ppfDiagnosed(_:)``, so
+//  a diagnostic from the library would show up; it had one for the extreme tails until NUM-9.
 //
 //  Inputs (carried through the JSON `inputs` bag, see ``InputValue``):
 //    • `family` — distribution family tag (`normal`, `t`, `chi2`, `f`, `gamma`,
@@ -189,8 +184,7 @@ public func registerDistributionsStrategies(into registry: inout StrategyRegistr
         return StrategyResult(value: dist.pdf(d.arg))
     }
 
-    // ── Student-t ppf: the DIAGNOSED path — forwards the extreme-tail
-    //    outsideEnvelope diagnostic the library emits for |p| > 0.9999. ────────
+    // Student-t ppf through the overload that can carry a diagnostic.
     registry.register(id: "t_ppf") { inputs in
         guard let d = distInputs(inputs), d.funcName == "ppf", let df = d.df else { return nil }
         let dist = TDistribution(df: df, loc: d.loc, scale: d.scale)
@@ -204,7 +198,7 @@ public func registerDistributionsStrategies(into registry: inout StrategyRegistr
 /// Per-(strategy, tier) accuracy envelopes for the Distributions domain.
 ///
 /// cdf/pdf are closed-form-ish (incomplete beta/gamma, Darwin transcendentals)
-/// and reach near-machine precision; ppf is Newton-Raphson and a touch looser.
+/// and reach near-machine precision; ppf is iterative and a touch looser.
 /// The fixture's per-case `tol` is authoritative; this
 /// registry is the fallback when a case omits a tol for a strategy.
 @Sendable
@@ -221,14 +215,7 @@ public func makeDistributionsEnvelopeRegistry() -> EnvelopeRegistry {
             reg.register(EnvelopeEntry(strategy: "\(family)_pdf", tier: tier, maxAbsError: cdfPdfTol,
                 description: "\(family) pdf vs scipy.stats — \(tier.rawValue) cases"))
 
-            // ppf — Newton-Raphson; full precision in-envelope, ~5 digits in the
-            // documented t-ppf extreme tail (edge tier).
-            let ppfTol: Double
-            if family == "t", tier == .edge {
-                ppfTol = 1e-4   // documented extreme-tail accuracy
-            } else {
-                ppfTol = tier == .trivial ? 1e-9 : 1e-6
-            }
+            let ppfTol: Double = tier == .trivial ? 1e-9 : 1e-6
             reg.register(EnvelopeEntry(strategy: "\(family)_ppf", tier: tier, maxAbsError: ppfTol,
                 description: "\(family) ppf vs scipy.stats — \(tier.rawValue) cases"))
         }

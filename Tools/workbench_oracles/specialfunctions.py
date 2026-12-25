@@ -12,13 +12,8 @@ Contract, copied from the reference `integration.py`:
   * Each case carries `oracle.bits` (IEEE-754 hex) as the canonical value and a
     `source` citation. Oracle values come ONLY from scipy — never from NumericSwift
     (FP1 / FP3 vacuous-gate rule).
-  * `inEnvelope` is per-strategy. The only out-of-envelope strategy in this domain
-    is `erfinv` evaluated in its documented extreme far tail (|x| > 1 − 1e-11),
-    where NumericSwift's accuracy degrades below ~8 digits (CLAUDE.md "Known
-    Limitations" §1). Those cases are tagged `false`, so the gate requires the
-    library to emit an `outsideEnvelope` diagnostic (via `erfinvDiagnosed`). Every
-    OTHER function is accurate vs scipy across its whole tested domain, so all of
-    its cases are in-envelope — this is a correctness-vs-scipy gate.
+  * `inEnvelope` is per-strategy. No function has a documented limit, so every case is
+    in-envelope: this is a correctness-vs-scipy gate.
 
 Each "strategy" is a single special function; the comparison scalar is that
 function's output at a scalar argument. Strategy ids MUST match the closures in
@@ -279,11 +274,8 @@ def build():
             case(f"specialfunctions.hard.{strat}_{i}", "hard", strat, args, TOL[strat])
         )
 
-    # ── Edge (~10): out-of-envelope erfinv far tail + in-envelope hard edges ───
-    # Out-of-envelope: erfinv with |x| > 1 − 1e-11 is the ONE documented
-    # degraded regime (CLAUDE.md Known Limitations §1). The library MUST emit an
-    # `outsideEnvelope` diagnostic (via erfinvDiagnosed); the gate checks that,
-    # not the numeric value, so the tol is irrelevant for these.
+    # ── Edge (~10): erfinv in the far tail + hard edges of other functions ───
+    # These lost digits and carried a diagnostic until NUM-11; the ids keep the old name.
     erfinv_oov = [
         1.0 - 1e-12,
         1.0 - 1e-13,
@@ -298,19 +290,14 @@ def build():
                 "edge",
                 "erfinv",
                 (x,),
-                1e0,
-                in_envelope={"erfinv": False},
+                1e-10,
             )
         )
 
-    # In-envelope edge: erfinv just INSIDE the tail boundary (false-positive
-    # guard — must NOT warn) plus well-defined IEEE / degenerate edges of other
-    # functions that remain accurate.
-    # (strategy, args, tol). erfinv at 1 − 1e-10 is just INSIDE the tail boundary:
-    # reliable enough (no diagnostic) but the edge regime only achieves ~8 digits,
-    # so its envelope is the documented edge bound (1e-7), not the central 1e-10.
+    # Edge: erfinv a little nearer the centre, plus well-defined IEEE / degenerate edges of
+    # other functions. (strategy, args, tol)
     edge_ok = [
-        ("erfinv", (1.0 - 1e-10,), 1e-7),  # inside boundary: reliable, no diagnostic
+        ("erfinv", (1.0 - 1e-10,), 1e-7),
         ("erfinv", (-(1.0 - 1e-10),), 1e-7),
         ("besseli", (0, 0.0), 1e-7),  # I0(0) = 1 exactly
         ("digamma", (0.25,), 1e-8),  # reflection branch

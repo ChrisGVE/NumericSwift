@@ -313,6 +313,7 @@ let root = brentq({ $0 * $0 - 2 }, a: 0, b: 2)   // Brent's method root finder
 
 Envelope boundaries are public constants you can test against in advance —
 `LinAlg.solveConditionEnvelope` (1e12), `erfinvEnvelopeBoundary`, `TDistribution.ppfTailEnvelope`.
+The last two are 0: `erfinv` and `TDistribution.ppf` keep their precision in both tails.
 The whole surface is exercised end-to-end by the `NumericSwiftWorkbench` self-awareness gate,
 which checks 17 domains × ~100 cases against external oracles (scipy/numpy/statsmodels/sklearn/
 sympy/cmath) and fails CI if the library mis-classifies any case.

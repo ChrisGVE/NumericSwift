@@ -148,12 +148,12 @@ final class DiagnosticAPITests: XCTestCase {
         XCTAssertTrue(d.isReliable)
     }
 
-    func testErfinvDiagnosed_extremeTailIsFlagged() {
-        let x = 1.0 - 1e-13  // inside (−1,1), beyond the 1e-11 tail boundary
+    func testErfinvDiagnosed_extremeTailIsClean() {
+        let x = 1.0 - 1e-13  // had only about 5 digits before NUM-11, and was flagged
         let d = erfinvDiagnosed(x)
         XCTAssertEqual(d.value, erfinv(x))
-        XCTAssertFalse(d.isReliable)
-        XCTAssertTrue(d.diagnostics.first?.isOutsideEnvelope ?? false)
+        XCTAssertTrue(d.isReliable)
+        XCTAssertTrue(d.diagnostics.isEmpty)
     }
 
     func testErfinvDiagnosed_outOfDomainNotFlagged() {
@@ -171,12 +171,12 @@ final class DiagnosticAPITests: XCTestCase {
         XCTAssertTrue(d.diagnostics.isEmpty)
     }
 
-    func testTDistPpfDiagnosed_extremeTailIsFlagged() {
+    func testTDistPpfDiagnosed_extremeTailIsClean() {
         let t = TDistribution(df: 10)
-        let d = t.ppfDiagnosed(1e-5)  // |p| beyond 0.9999
+        let d = t.ppfDiagnosed(1e-5)  // had fewer digits before NUM-9, and was flagged
         XCTAssertEqual(d.value, t.ppf(1e-5))
-        XCTAssertFalse(d.isReliable)
-        XCTAssertTrue(d.diagnostics.first?.isOutsideEnvelope ?? false)
+        XCTAssertTrue(d.isReliable)
+        XCTAssertTrue(d.diagnostics.isEmpty)
     }
 
     // MARK: - LinAlg solveDiagnosed / lstsqDiagnosed
