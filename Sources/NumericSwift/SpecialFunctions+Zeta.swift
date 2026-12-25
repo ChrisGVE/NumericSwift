@@ -182,11 +182,11 @@ private func czetaEulerMaclaurin(_ s: Complex) -> Complex {
   sum = sum + last * lastPower / (s - 1.0)
   sum = sum + 0.5 * lastPower
 
+  // All corrections are added: for a small s they are proportional to s, so one that is
+  // negligible beside the whole sum still counts in its small imaginary part.
   var rising: Complex = s * lastPower / last
   for (index, coefficient) in bernoulliOverFactorial.enumerated() {
-    let term = coefficient * rising
-    sum = sum + term
-    if term.abs < 1e-17 * sum.abs { break }
+    sum = sum + coefficient * rising
     let k2 = Double(2 * index + 1)
     rising = rising * (s + k2) * (s + (k2 + 1)) / (last * last)
   }
