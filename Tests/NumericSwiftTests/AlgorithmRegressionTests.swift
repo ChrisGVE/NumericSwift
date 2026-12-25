@@ -1,0 +1,56 @@
+//
+//  AlgorithmRegressionTests.swift
+//  NumericSwift
+//
+//  Valid input that gave a wrong result without saying so, before 2026-12-25 (task NUM-12).
+//  Reference values: SciPy 1.17.1 and scikit-learn 1.10.0.
+//
+//  Licensed under the Apache License, Version 2.0.
+//
+
+import XCTest
+import simd
+
+@testable import NumericSwift
+
+final class AlgorithmRegressionTests: XCTestCase {
+
+  // MARK: - Cubic spline (scipy.interpolate.CubicSpline)
+
+  private func assertSpline(
+    _ x: [Double], _ y: [Double], _ bc: SplineBoundaryCondition,
+    _ expected: [(a: Double, b: Double, c: Double, d: Double)], line: UInt = #line
+  ) {
+    let pieces = computeSplineCoeffs(x: x, y: y, bc: bc)
+    XCTAssertEqual(pieces.count, expected.count, line: line)
+    for (piece, e) in zip(pieces, expected) {
+      XCTAssertEqual(piece.a, e.a, accuracy: 1e-13, "a", line: line)
+      XCTAssertEqual(piece.b, e.b, accuracy: 1e-13, "b", line: line)
+      XCTAssertEqual(piece.c, e.c, accuracy: 1e-13, "c", line: line)
+      XCTAssertEqual(piece.d, e.d, accuracy: 1e-13, "d", line: line)
+    }
+  }
+
+  func testNaturalSplineAgreesWithSciPy() {
+    assertSpline(
+      [0, 1, 2, 3], [0, 1, 0, 1], .natural,
+      [(0, 5.0 / 3, 0, -2.0 / 3), (1, -1.0 / 3, -2, 4.0 / 3), (0, -1.0 / 3, 2, -2.0 / 3)])
+    assertSpline(
+      [0, 1, 3, 4, 7], [1, -2, 0.5, 3, 1], .natural,
+      [
+        (1, -3.6936666666666667, 0, 0.6936666666666671),
+        (-2, -1.6126666666666665, 2.081, -0.32483333333333325),
+        (0.5, 2.8133333333333335, 0.13199999999999967, -0.44533333333333314),
+        (3, 1.7413333333333332, -1.204, 0.13377777777777777),
+      ])
+  }
+
+  func testSplineThroughTwoOrThreePoints() {
+    assertSpline([0, 2], [1, 5], .natural, [(1, 2, 0, 0)])
+    assertSpline([0, 2], [1, 5], .notAKnot, [(1, 2, 0, 0)])
+    assertSpline(
+      [0, 1, 3], [0, 1, -1], .natural, [(0, 4.0 / 3, 0, -1.0 / 3), (1, 1.0 / 3, -1, 1.0 / 6)])
+    assertSpline(
+      [0, 1, 3], [0, 1, -1], .notAKnot, [(0, 5.0 / 3, -2.0 / 3, 0), (1, 1.0 / 3, -2.0 / 3, 0)])
+  }
+}

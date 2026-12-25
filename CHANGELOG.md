@@ -43,6 +43,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   and `modInverse` for negative values and for a modulus above 2^62, where it stopped the program.
 - `Complex.tanh` and `Complex.tan` give the limit for large arguments instead of NaN, and keep the
   digits of a small second part (`tanh(22 + i)` lost its imaginary part).
+- `computeSplineCoeffs` with the natural boundary condition has a second derivative of 0 at both
+  ends; the interior equations leaked into the end rows. With 2 or 3 points the default condition
+  gives the line or parabola through them, as SciPy does.
 - The conjugate transpose of a real matrix in an expression respects
   `LinAlg.maxEvaluatorMatrixElements`, as that of a complex matrix did.
 - The documentation of `erfinv` states its measured precision. It claimed about 15 digits

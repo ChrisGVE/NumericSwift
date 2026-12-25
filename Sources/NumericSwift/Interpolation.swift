@@ -230,7 +230,8 @@ public func solveTridiagonal(diag: [Double], offDiag: [Double], rhs: [Double]) -
 ///         `.clamped(dStart:dEnd:)` — prescribed first derivatives;
 ///                       matches SciPy `CubicSpline(bc_type=((1,d0),(1,d1)))`.
 ///         `.notAKnot` — third-derivative continuity at the second and
-///                       second-to-last knots (default; requires n ≥ 4).
+///                       second-to-last knots (default). With 2 or 3 points the
+///                       result is the line or parabola through them.
 /// - Returns: Array of `CubicCoeffs` for each of the n−1 segments.
 public func computeSplineCoeffs(x: [Double], y: [Double], bc: SplineBoundaryCondition = .notAKnot)
   -> [CubicCoeffs]
@@ -252,21 +253,20 @@ public func computeSplineCoeffs(x: [Double], y: [Double], bc: SplineBoundaryCond
 
   switch bc {
   case .natural:
-    // Natural boundary: c[0] = 0, c[n-1] = 0
+    // Natural boundary: c[0] = 0, c[n-1] = 0. The solver takes one off-diagonal for both
+    // sides, so the entries next to the two ends stay 0: they would couple the first and last
+    // rows to their neighbors, and in the neighbors' rows they only multiply c = 0.
     diag[0] = 1
     rhs[0] = 0
 
     for i in 1..<(n - 1) {
       diag[i] = 2.0 * (h[i - 1] + h[i])
-      offDiag[i - 1] = h[i - 1]
+      if i < n - 2 { offDiag[i] = h[i] }
       rhs[i] = 3.0 * ((y[i + 1] - y[i]) / h[i] - (y[i] - y[i - 1]) / h[i - 1])
     }
 
     diag[n - 1] = 1
     rhs[n - 1] = 0
-    if n > 2 {
-      offDiag[n - 2] = 0
-    }
 
   case .clamped(let fp0, let fpn):
     // Clamped boundary condition: prescribed first derivatives at both ends.
@@ -294,9 +294,14 @@ public func computeSplineCoeffs(x: [Double], y: [Double], bc: SplineBoundaryCond
     rhs[n - 1] = 3.0 * (fpn - (y[n - 1] - y[n - 2]) / h[n - 2])
 
   case .notAKnot:
-    // Not-a-knot requires n >= 4, fall back to natural otherwise.
+    // With 2 or 3 points the condition does not determine a cubic. As SciPy does, take the
+    // polynomial through the points: a line or a parabola.
     guard n >= 4 else {
-      return computeSplineCoeffs(x: x, y: y, bc: .natural)
+      let slopes = (0..<(n - 1)).map { (y[$0 + 1] - y[$0]) / h[$0] }
+      let c = n == 3 ? (slopes[1] - slopes[0]) / (h[0] + h[1]) : 0
+      return (0..<(n - 1)).map { i in
+        CubicCoeffs(a: y[i], b: slopes[i] - c * h[i], c: c, d: 0)
+      }
     }
 
     // Unknowns are the interior second-derivative coefficients c[1...n-2]; the
