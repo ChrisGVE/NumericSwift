@@ -53,4 +53,16 @@ final class AlgorithmRegressionTests: XCTestCase {
     assertSpline(
       [0, 1, 3], [0, 1, -1], .notAKnot, [(0, 5.0 / 3, -2.0 / 3, 0), (1, 1.0 / 3, -2.0 / 3, 0)])
   }
+
+  // MARK: - Silhouette score (sklearn.metrics.silhouette_score)
+
+  func testSilhouetteScoreWithAClusterOfOnePoint() {
+    XCTAssertEqual(
+      Cluster.silhouetteScore([[0], [1], [10]], labels: [0, 0, 1]), 0.5962962962962962,
+      accuracy: 1e-14)
+    XCTAssertEqual(
+      Cluster.silhouetteScore(
+        [[0, 0], [1, 0], [5, 5], [6, 5], [20, 0]], labels: [0, 0, 1, 1, 2]), 0.6868685568070343,
+      accuracy: 1e-14)
+  }
 }

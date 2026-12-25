@@ -46,6 +46,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `computeSplineCoeffs` with the natural boundary condition has a second derivative of 0 at both
   ends; the interior equations leaked into the end rows. With 2 or 3 points the default condition
   gives the line or parabola through them, as SciPy does.
+- `Cluster.silhouetteScore` counts the only point of a cluster as 0, as scikit-learn does, not as 1.
 - The conjugate transpose of a real matrix in an expression respects
   `LinAlg.maxEvaluatorMatrixElements`, as that of a complex matrix did.
 - The documentation of `erfinv` states its measured precision. It claimed about 15 digits

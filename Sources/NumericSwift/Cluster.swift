@@ -553,7 +553,8 @@ public enum Cluster {
     /// - Parameters:
     ///   - data: Array of data points
     ///   - labels: Cluster labels (negative values are ignored as noise)
-    /// - Returns: Mean silhouette coefficient
+    /// - Returns: Mean silhouette coefficient. The only point of a cluster counts as 0, as in
+    ///   scikit-learn.
     public static func silhouetteScore(_ data: [[Double]], labels: [Int]) -> Double {
         let n = data.count
         guard n >= 2, labels.count == n else { return 0 }
@@ -575,16 +576,17 @@ public enum Cluster {
             if labelI < 0 { continue }
 
             guard let sameCluster = clusters[labelI] else { continue }
+            count += 1
+            // No distance within the cluster exists for its only point: its coefficient is 0.
+            guard sameCluster.count > 1 else { continue }
 
             var aI: Double = 0
-            if sameCluster.count > 1 {
-                for j in sameCluster {
-                    if j != i {
-                        aI += euclideanDistance(data[i], data[j])
-                    }
+            for j in sameCluster {
+                if j != i {
+                    aI += euclideanDistance(data[i], data[j])
                 }
-                aI /= Double(sameCluster.count - 1)
             }
+            aI /= Double(sameCluster.count - 1)
 
             var bI = Double.infinity
             for (otherLabel, otherCluster) in clusters {
@@ -602,7 +604,6 @@ public enum Cluster {
             let sI = maxAB > 0 ? (bI - aI) / maxAB : 0
 
             totalSilhouette += sI
-            count += 1
         }
 
         return count > 0 ? totalSilhouette / Double(count) : 0
