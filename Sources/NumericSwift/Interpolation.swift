@@ -294,8 +294,9 @@ public func computeSplineCoeffs(x: [Double], y: [Double], bc: SplineBoundaryCond
     rhs[n - 1] = 3.0 * (fpn - (y[n - 1] - y[n - 2]) / h[n - 2])
 
   case .notAKnot:
-    // With 2 or 3 points the condition does not determine a cubic. As SciPy does, take the
-    // polynomial through the points: a line or a parabola.
+    // With 2 or 3 points the condition does not determine a cubic. Take the polynomial through
+    // the points, a line or a parabola: the coefficients of SciPy. Outside the data
+    // evalCubicSpline continues with a straight line, and SciPy with the parabola.
     guard n >= 4 else {
       let slopes = (0..<(n - 1)).map { (y[$0 + 1] - y[$0]) / h[$0] }
       let c = n == 3 ? (slopes[1] - slopes[0]) / (h[0] + h[1]) : 0

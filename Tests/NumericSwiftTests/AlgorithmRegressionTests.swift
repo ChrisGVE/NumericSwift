@@ -87,6 +87,12 @@ final class AlgorithmRegressionTests: XCTestCase {
     XCTAssertEqual(none.angle, 0)
   }
 
+  func testAxisOfARotationThatIsNotANumber() {
+    let result = Quat(ix: .nan, iy: 0, iz: 0, r: 1).axisAngle
+    XCTAssertTrue(result.axis.x.isNaN)
+    XCTAssertTrue(result.angle.isNaN)
+  }
+
   // MARK: - Quadrature with reversed limits (scipy.integrate.quad)
 
   func testQuadWithReversedLimits() {
@@ -100,7 +106,10 @@ final class AlgorithmRegressionTests: XCTestCase {
     XCTAssertEqual(quad(sineSquared, 2, 2).value, 0)
   }
 
-  // MARK: - BFGS (scipy.optimize.minimize)
+  // MARK: - BFGS
+  //
+  // SciPy reports success for an objective of plus or minus infinity with a zero gradient, and at
+  // an infinite point when the gradient is given. This differs on purpose: there is no minimum.
 
   func testBFGSDoesNotReportSuccessWithoutAFiniteResult() {
     for value in [Double.nan, .infinity, -.infinity] {
@@ -110,6 +119,15 @@ final class AlgorithmRegressionTests: XCTestCase {
     // NaN next to a finite component, which hid it from the norm.
     XCTAssertFalse(bfgs({ $0[0] * $0[0] }, x0: [0, 1], grad: { _ in [0, .nan] }).success)
     XCTAssertFalse(bfgs({ log($0[0]) }, x0: [-1]).success, "no gradient given")
+  }
+
+  /// The second component does not enter the objective, so nothing else shows that it is NaN.
+  func testBFGSDoesNotReportSuccessAtAPointThatIsNotFinite() {
+    for value in [Double.nan, .infinity] {
+      XCTAssertFalse(bfgs({ $0[0] * $0[0] }, x0: [1, value]).success, "\(value)")
+      XCTAssertFalse(
+        bfgs({ $0[0] * $0[0] }, x0: [1, value], grad: { [2 * $0[0], 0] }).success, "\(value)")
+    }
   }
 
   func testBFGSStartsFromAnInfiniteObjective() {

@@ -194,7 +194,7 @@ extension Quat {
         // From the vector part: close to 1 the real part has few digits left for the angle.
         // Scaled by its largest component, whose square may be too small for a Double.
         let largest = max(abs(imag.x), abs(imag.y), abs(imag.z))
-        guard largest > 0 else { return (Vec3(1, 0, 0), 2.0 * atan2(0, real)) }
+        guard imag != .zero else { return (Vec3(1, 0, 0), 2.0 * atan2(0, real)) }
         let scaled = imag / largest
         let length = simd_length(scaled)
         return (scaled / length, 2.0 * atan2(length * largest, real))

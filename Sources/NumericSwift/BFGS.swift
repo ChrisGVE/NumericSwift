@@ -54,7 +54,7 @@ public struct BFGSResult {
 ///   - maxIter: Maximum number of iterations (default 200).
 ///   - gtol: Gradient ∞-norm tolerance for convergence (default 1e-5).
 /// - Returns: ``BFGSResult`` containing the solution and diagnostics. `success` is false when
-///   the objective or the gradient is not finite where the search ends.
+///   the point, the objective or the gradient is not finite where the search ends.
 public func bfgs(
   _ f: @escaping ([Double]) -> Double,
   x0: [Double],
@@ -95,7 +95,7 @@ public func bfgs(
 
     // Convergence check: ‖g‖∞ < gtol
     if bfgsInfNorm(g) < gtol {
-      guard fVal.isFinite else { break }
+      guard fVal.isFinite, x.allSatisfy(\.isFinite) else { break }
       return BFGSResult(
         x: x, fun: fVal, nfev: nfev, njev: njev, nit: nit, success: true
       )
