@@ -383,6 +383,7 @@ public struct TDistribution {
   /// Percent point function (quantile).
   ///
   /// The relative error against SciPy is below 1e-12 for df from 1 to 1000 and p from 1e-300 on.
+  /// Below about 1e-308 the probability itself has fewer digits, and so has the quantile.
   public func ppf(_ p: Double) -> Double {
     if let g = ppfDomainGuard(p, lower: -.infinity, upper: .infinity) { return g }
     return loc + scale * tQuantile(p, df: df)
@@ -1074,6 +1075,7 @@ func normalQuantile(_ p: Double) -> Double {
 /// The ratio Γ((df+1)/2) / Γ(df/2) comes from Stirling's formula and its error terms. The
 /// difference of two lgamma values loses digits as df grows.
 func tLogDensity(_ t: Double, df: Double) -> Double {
+  if df.isInfinite { return -t * t / 2 - SaddlePoint.logSqrtTwoPi }
   let half = df / 2
   let logCoefficient =
     SaddlePoint.stirlingError(half + 0.5) - SaddlePoint.stirlingError(half)
@@ -1094,7 +1096,9 @@ func tUpperTail(_ t: Double, df: Double) -> Double {
 /// Distribution function of Student's t.
 func tCdf(_ t: Double, df: Double) -> Double {
   if t == 0 { return 0.5 }
-  let tail = tUpperTail(abs(t), df: df)
+  // The limit for df → ∞ is the normal distribution, here and in the two functions beside.
+  let tail =
+    df.isInfinite ? 0.5 * Darwin.erfc(abs(t) / 2.0.squareRoot()) : tUpperTail(abs(t), df: df)
   return t > 0 ? 1.0 - tail : tail
 }
 
@@ -1103,6 +1107,7 @@ func tCdf(_ t: Double, df: Double) -> Double {
 /// Solved for |t| from the smaller of two probabilities: the one between 0 and |t| in the
 /// centre, and the one beyond |t| in the tails. Neither is a difference of rounded numbers.
 func tQuantile(_ p: Double, df: Double) -> Double {
+  if df.isInfinite { return normalQuantile(p) }
   let centre = abs(p - 0.5)
   if centre == 0 { return 0 }
   let sign: Double = p < 0.5 ? -1 : 1
@@ -1110,7 +1115,7 @@ func tQuantile(_ p: Double, df: Double) -> Double {
 
   // Far out, the tail is (|t|/√df)^(−df) / (df·B(df/2, ½)), up to a factor 1 + O(df/t²).
   let logBeta = lgamma(df / 2) + lgamma(0.5) - lgamma(df / 2 + 0.5)
-  let farRatio = Darwin.exp(-(Darwin.log(tail * df) + logBeta) / df)
+  let farRatio = Darwin.exp(-(Darwin.log(tail) + Darwin.log(df) + logBeta) / df)
   if farRatio > 1e9 { return sign * df.squareRoot() * farRatio }
 
   let inTail = tail < 0.25

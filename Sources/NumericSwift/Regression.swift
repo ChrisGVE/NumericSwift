@@ -1080,7 +1080,7 @@ private func applyLink(_ mu: Double, link: GLMLink) -> Double {
   case .inverse: return 1.0 / max(1e-10, mu)
   case .probit:
     let p = max(1e-10, min(1.0 - 1e-10, mu))
-    return erfinv(2.0 * p - 1.0) * Darwin.sqrt(2.0)
+    return normalQuantile(p)
   }
 }
 

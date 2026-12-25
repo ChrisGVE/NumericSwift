@@ -178,6 +178,44 @@ final class TailQuantileTests: XCTestCase {
     XCTAssertEqual(TDistribution(df: 4, loc: 3, scale: 2).ppf(0.5), 3)
   }
 
+  /// Below 2.2e-308 erfc has few digits or is 0, and the quantile was NaN. mpmath.
+  func testNormalTailOfSubnormalProbabilities() {
+    assertClose(erfcinv(5e-324), 27.213293210812949, relative: 1e-15, "5e-324")
+    assertClose(erfcinv(3.5e-323), 27.177540913435536, relative: 1e-15, "3.5e-323")
+    assertClose(erfcinv(1e-320), 27.073153719853041, relative: 1e-15, "1e-320")
+    assertClose(erfcinv(1e-314), 26.81696525479468, relative: 1e-15, "1e-314")
+    assertClose(erfcinv(1e-309), 26.60159304184624, relative: 1e-15, "1e-309")
+    assertClose(erfcinv(1e-295), 25.98907121227115, relative: 1e-15, "1e-295")
+    assertClose(erfcinv(9.9e-291), 25.766985013172568, relative: 1e-15, "9.9e-291")
+    assertClose(erfcinv(1.01e-290), 25.766597195416344, relative: 1e-15, "1.01e-290")
+    XCTAssertEqual(NormalDistribution().ppf(5e-324), -38.467405617144346, accuracy: 1e-13)
+  }
+
+  /// The far formula rounded the product of a subnormal probability and df. mpmath.
+  func testTQuantileOfTheSmallestProbability() {
+    assertClose(TDistribution(df: 1.5).ppf(5e-324), -1.7992986474453173e+215, relative: 1e-12, "df 1.5")
+    assertClose(TDistribution(df: 1.5).ppf(1e-315), -5.2194694326278397e+209, relative: 1e-12, "1e-315")
+  }
+
+  /// One parameter of the beta function beyond the resolution of its argument. mpmath.
+  func testTQuantileForVeryLargeDegreesOfFreedom() {
+    for df in [1e17, 1e30, 1e200] {
+      assertClose(TDistribution(df: df).ppf(0.501), 0.0025066308995717662, relative: 1e-12, "df \(df)")
+      assertClose(TDistribution(df: df).ppf(1e-20), -9.2623400897984076, relative: 1e-12, "df \(df)")
+    }
+  }
+
+  func testInfiniteDegreesOfFreedomGiveTheNormalDistribution() {
+    let t = TDistribution(df: .infinity)
+    let normal = NormalDistribution()
+    XCTAssertEqual(tPPF(0.975, .infinity), 1.9599639845400538, accuracy: 1e-15)
+    for x in [-3.0, -0.5, 0, 2] {
+      XCTAssertEqual(t.cdf(x), normal.cdf(x), accuracy: 1e-15)
+      XCTAssertEqual(t.pdf(x), normal.pdf(x), accuracy: 1e-15)
+    }
+    XCTAssertEqual(t.ppf(0.1), normal.ppf(0.1))
+  }
+
   func testTDensityForLargeDegreesOfFreedom() {
     let rows: [(x: Double, df: Double, density: Double)] = [
       (0.0, 340.0, 0.39864904873110935),

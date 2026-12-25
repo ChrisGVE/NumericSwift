@@ -59,6 +59,7 @@ private func centralErfInverse(_ a: Double) -> Double {
 /// Solves erfc(w) = q for 0 < q ≤ ½, by Newton's method on ln erfc, which is nearly a parabola.
 /// Comparing erfc(w) with q keeps the digits that erf(w) − (1 − q) loses.
 private func tailErfcInverse(_ q: Double) -> Double {
+  if q < 1e-290 { return farErfcInverse(q) }
   // First estimate: S. Winitzki, "A handy approximation for the error function and its
   // inverse" (2008), with ln(1 − x²) = ln(q·(2 − q)).
   let logTerm = Darwin.log(q) + Darwin.log(2 - q)
@@ -67,6 +68,23 @@ private func tailErfcInverse(_ q: Double) -> Double {
   for _ in 0..<20 {
     let tail = Darwin.erfc(w)
     let step = Darwin.log(tail / q) * tail / (twoOverSqrtPi * Darwin.exp(-w * w))
+    w += step
+    if abs(step) <= 1e-16 * w { break }
+  }
+  return w
+}
+
+/// Solves erfc(w) = q for q < 1e-290, where erfc(w) comes close to the smallest positive number
+/// and has few digits or none. Its logarithm is taken from the asymptotic series (DLMF 7.12.1).
+/// The first omitted term is below 1e-14, because w > 25, and moves w by less than 1e-16.
+private func farErfcInverse(_ q: Double) -> Double {
+  let logQ = Darwin.log(q)
+  var w = (-logQ).squareRoot()
+  for _ in 0..<20 {
+    let r = 1 / (2 * w * w)
+    let series = -r * (1 - 3 * r * (1 - 5 * r * (1 - 7 * r * (1 - 9 * r))))
+    let logTail = -w * w - Darwin.log(w * Double.pi.squareRoot()) + Darwin.log1p(series)
+    let step = (logTail - logQ) / (2 * w)
     w += step
     if abs(step) <= 1e-16 * w { break }
   }

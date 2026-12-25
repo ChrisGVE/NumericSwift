@@ -15,6 +15,12 @@ Copied from the REFERENCE generator `integration.py`. Contract:
     strategy id (`normal_cdf`, `t_ppf`, `chi2_cdf`, …). `inEnvelope` is per
     strategy. No function has a documented limit, so every case is in-envelope
     (a correctness-vs-scipy gate).
+
+Strategy ids and their parameters MUST match `registerDistributionsStrategies`
+in `Sources/NumericSwiftWorkbenchKit/Domains/Distributions.swift`.
+
+Run:
+    /tmp/.nsoracle/bin/python Tools/workbench_oracles/distributions.py
 """
 
 import json
@@ -210,7 +216,7 @@ def build():
                 idx += 1
 
     # ── Edge (~10): t_ppf in the extreme tails ───
-    # These had about 5 digits and a diagnostic until NUM-9; the ids keep the old name.
+    # These carried a diagnostic until NUM-9; the ids keep the old name.
     t_oov = [
         (1e-5, {"df": 5.0}),
         (5e-6, {"df": 10.0}),

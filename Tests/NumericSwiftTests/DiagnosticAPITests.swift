@@ -173,7 +173,7 @@ final class DiagnosticAPITests: XCTestCase {
 
     func testTDistPpfDiagnosed_extremeTailIsClean() {
         let t = TDistribution(df: 10)
-        let d = t.ppfDiagnosed(1e-5)  // had fewer digits before NUM-9, and was flagged
+        let d = t.ppfDiagnosed(1e-5)  // was flagged before NUM-9
         XCTAssertEqual(d.value, t.ppf(1e-5))
         XCTAssertTrue(d.isReliable)
         XCTAssertTrue(d.diagnostics.isEmpty)
