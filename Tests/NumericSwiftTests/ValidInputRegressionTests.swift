@@ -150,4 +150,30 @@ final class ValidInputRegressionTests: XCTestCase {
     }
     XCTAssertTrue(czeta(Complex(re: 0.5, im: 1e8)).re.isNaN, "beyond the documented limit")
   }
+
+  // MARK: - Quantiles
+
+  func testQuantilesFarBelowOne() {
+    let gamma = GammaDistribution(shape: 0.5)
+    assertClose(gamma.ppf(1e-10), 7.85398163397448e-21, "gamma, 1e-10")
+    assertClose(gamma.ppf(0.001), 7.853985746312461e-07, "gamma, 0.001")
+    assertClose(gamma.ppf(0.999), 5.413783085331366, "gamma, 0.999")
+    assertClose(ChiSquaredDistribution(df: 1).ppf(0.001), 1.5707971492624921e-06, "chi2")
+    assertClose(BetaDistribution(a: 1, b: 1000).ppf(0.5), 0.0006929070095474781, "beta")
+    assertClose(BetaDistribution(a: 0.1, b: 0.1).ppf(0.001), 8.86928065555024e-28, "beta, 0.1")
+  }
+
+  func testBetaQuantileNextToOne() {
+    let beta = BetaDistribution(a: 1000, b: 1)
+    assertClose(beta.ppf(0.5), 0.9993070929904525, relative: 1e-15, "0.5")
+    assertClose(beta.ppf(0.999), 0.9999989995001669, relative: 1e-15, "0.999")
+  }
+
+  func testFQuantileWithTwoDenominatorDegreesOfFreedom() {
+    let f = FDistribution(dfn: 3, dfd: 2)
+    assertClose(f.ppf(1e-10), 1.4362901027939126e-07, "1e-10")
+    assertClose(f.ppf(0.5), 1.1349429226128769, "0.5")
+    assertClose(f.ppf(0.999), 999.166620347207, "0.999")
+    assertClose(FDistribution(dfn: 1, dfd: 2).ppf(0.001), 2.0000020000020002e-06, "dfn 1")
+  }
 }

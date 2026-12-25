@@ -31,6 +31,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `besseli` for large orders.
 - `zeta` is accurate between 0 and 1 (`zeta(0.5)` gave -1.375 instead of -1.460), and `czeta`
   everywhere up to an imaginary part of 1e7. Beyond that it returns NaN.
+- The quantiles of the gamma, chi-squared, F, and beta distributions are no longer cut off at 0.001
+  and 0.999, and `FDistribution.ppf` works with `dfd` = 2.
 - The conjugate transpose of a real matrix in an expression respects
   `LinAlg.maxEvaluatorMatrixElements`, as that of a complex matrix did.
 - The documentation of `erfinv` states its measured precision. It claimed about 15 digits
