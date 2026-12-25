@@ -20,7 +20,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   product, determinant, trace, rank, conjugate transpose, and inverse nodes. They skipped them,
   which affected expressions parsed by MathLex.
 - A minus after `^` is read as the sign of the exponent. `5*2^-1` gave -25 instead of 2.5 and
-  `2^-1` threw a parse error; only `2^(-1)` worked. The MathLex parser is not affected.
+  `2^-1` threw a parse error; only `2^(-1)` worked. In a build with MathLex as the parser, `2^-1`
+  is still an error, because MathLex requires the parentheses.
 - The conjugate transpose of a real matrix in an expression respects
   `LinAlg.maxEvaluatorMatrixElements`, as that of a complex matrix did.
 - The documentation of `erfinv` states its measured precision. It claimed about 15 digits
