@@ -27,9 +27,9 @@ public func erfc(_ x: Double) -> Double {
 /// Returns y such that erf(y) = x. Domain: x ∈ (-1, 1)
 ///
 /// Uses Winitzki approximation for initial guess followed by Halley refinement.
-/// The relative error against SciPy is below 5e-14 up to `|x| = 0.9999` and grows
-/// towards ±1, where `1 − |x|` has few digits left: about 1e-13 at `1 − 1e-6`,
-/// 1e-9 at `1 − 1e-10` and 1e-6 at `1 − 1e-12`. See ``erfinvDiagnosed(_:)``.
+/// The relative error against SciPy is below 1e-13 up to `|x| = 0.9999` and grows
+/// towards ±1, where `1 − |x|` has few digits left: up to about 4e-12 near `1 − 1e-6`,
+/// 2e-8 near `1 − 1e-10` and 2e-6 near `1 − 1e-12`. See ``erfinvDiagnosed(_:)``.
 public func erfinv(_ x: Double) -> Double {
   guard x > -1 && x < 1 else {
     if x == -1 { return -.infinity }
@@ -75,15 +75,13 @@ public func erfcinv(_ x: Double) -> Double {
 }
 
 /// Argument distance from the unit boundary, `1 − |x|`, beyond which ``erfinv(_:)``'s
-/// extreme-tail accuracy degrades below ~8 significant digits.
+/// extreme-tail accuracy degrades below ~7 significant digits.
 ///
 /// For `|x| > 1 − 1e-11` the Winitzki + Halley scheme loses precision in the
-/// far tail (CLAUDE.md "Known Limitations" §1: ~5 digits for `|p| > 0.9999`,
-/// degrading to total loss as `|x| → 1`). Measured against scipy.special.erfinv:
-/// the relative error is ~1e-9 at `|x| = 1 − 1e-10` (still inside the envelope),
-/// rises to ~1.5e-6 at `1 − 1e-12`, and diverges (absolute error > 2) by
-/// `1 − 1e-15`. The cutoff is placed at `1e-11` so the reliable region (≥8
-/// digits) stays in-envelope and the degraded far tail is flagged.
+/// far tail. Measured against scipy.special.erfinv: the relative error is up to
+/// ~2e-8 near `|x| = 1 − 1e-10` (still inside the envelope), ~2e-6 near
+/// `1 − 1e-12`, and 3e-4 at `1 − 1e-15`. The cutoff is placed at `1e-11`: inside the
+/// envelope the relative error stays below 2e-7, and the far tail is flagged.
 ///
 /// Public (mirroring ``LinAlg/solveConditionEnvelope``) so a caller can decide
 /// in advance whether its `x` is inside the envelope — `1 − |x| < erfinvEnvelopeBoundary`
@@ -96,11 +94,11 @@ public let erfinvEnvelopeBoundary = 1e-11
 /// can detect the documented extreme-tail precision loss without parsing the
 /// numeric result. When `|x| > 1 − ``erfinvEnvelopeBoundary``` the returned
 /// ``Diagnosed`` carries an ``NumericDiagnostic/outsideEnvelope(method:reason:)``
-/// — the value is still the best-effort `erfinv`, but it may have fewer than ~8
+/// — the value is still the best-effort `erfinv`, but it may have fewer than ~7
 /// correct significant digits in this regime.
 ///
 /// In-envelope inputs (`|x| ≤ 1 − ``erfinvEnvelopeBoundary```) return an empty
-/// diagnostic list; their relative error is below 2e-7, and below 5e-14 up to
+/// diagnostic list; their relative error is below 2e-7, and below 1e-13 up to
 /// `|x| = 0.9999`.
 ///
 /// - Parameter x: The argument, `x ∈ (−1, 1)`.
@@ -119,7 +117,7 @@ public func erfinvDiagnosed(_ x: Double) -> Diagnosed<Double> {
       diagnostics: [
         .outsideEnvelope(
           method: "erfinv",
-          reason: "|x| > 1 − 1e-11 — far-tail precision degrades below ~8 digits"
+          reason: "|x| > 1 − 1e-11 — far-tail precision degrades below ~7 digits"
         )
       ]
     )

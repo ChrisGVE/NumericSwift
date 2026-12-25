@@ -30,10 +30,11 @@
 //
 //  Where the OUTPUT is compared with the input (pass-through, wrapping, accessors),
 //  an unnecessary defensive copy, even one that preserves values, gives the output
-//  another `baseAddress`, and the test fails. Where an operation computes a new matrix, comparing a `let`
-//  operand with itself cannot fail, and a temporary copy inside the operation is
-//  not visible from here. Those tests guard the opposite fault: a result that
-//  shares storage with an operand, or an operand whose elements changed.
+//  another `baseAddress`, and the test fails. Where an operation computes a new
+//  matrix, comparing a `let` operand with itself cannot fail, and a temporary copy
+//  inside the operation is not visible from here. Those tests guard the opposite
+//  fault: a result that shares storage with an operand, or an operand whose
+//  elements changed.
 //
 //  ## Exclusivity and ARC-timing safety
 //
