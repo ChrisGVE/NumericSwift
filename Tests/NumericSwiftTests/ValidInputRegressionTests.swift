@@ -1,0 +1,87 @@
+//
+//  ValidInputRegressionTests.swift
+//  NumericSwift
+//
+//  Valid input that gave a wrong value, or did not return, before 2026-12-25 (task NUM-13).
+//
+//  Reference values: SciPy 1.17.1 unless a test says mpmath. For very large parameters SciPy
+//  itself loses digits; those values are 40-digit mpmath integrals of the density.
+//
+//  Licensed under the Apache License, Version 2.0.
+//
+
+import XCTest
+
+@testable import NumericSwift
+
+final class ValidInputRegressionTests: XCTestCase {
+
+  private func assertClose(
+    _ actual: Double, _ expected: Double, relative: Double = 1e-12, _ label: String,
+    file: StaticString = #filePath, line: UInt = #line
+  ) {
+    XCTAssertEqual(
+      actual, expected, accuracy: abs(expected) * relative, label, file: file, line: line)
+  }
+
+  // MARK: - Incomplete beta
+
+  /// x one rounding step above (a+1)/(a+b+2): the symmetry step called itself without end.
+  func testBetaincReturnsNextToTheSymmetryPoint() {
+    assertClose(
+      betainc(296.55822937731597, 295.3843667811667, 0.5009881953270751),
+      0.4999135292119953, "betainc")
+  }
+
+  func testBetaincWithLargeParameters() {
+    // mpmath
+    assertClose(betainc(1e6, 1e6, 0.5001), 0.611351282137678, "1e6, 1e6")
+    assertClose(betainc(1e10, 1e10, 0.500001), 0.61135129460711, "1e10, 1e10")
+    assertClose(betainc(2e8, 1e12, 0.0002000001), 0.997713138780623, "2e8, 1e12")
+    // At the mean, where the uniform expansion takes its limit form.
+    assertClose(betainc(1e10, 1e10, 0.5), 0.5, "mean")
+  }
+
+  func testBetaincRejectsParametersOutsideItsDomain() {
+    XCTAssertTrue(betainc(-1.5, 2, 0.5).isNaN)
+    XCTAssertTrue(betainc(2, .infinity, 0.5).isNaN)
+    XCTAssertTrue(betainc(2, 2, .nan).isNaN)
+  }
+
+  func testStudentCdfWithLargeDegreesOfFreedom() {
+    // mpmath
+    assertClose(TDistribution(df: 1e6).cdf(-3), 0.0013499312707108985, "df 1e6")
+    assertClose(
+      TDistribution(df: 701761233335.541).cdf(-2.3142012899270274), 0.010328341627582272,
+      "df 7e11")
+    XCTAssertEqual(TDistribution(df: 5).cdf(-.infinity), 0)
+    XCTAssertEqual(TDistribution(df: 5).cdf(.infinity), 1)
+  }
+
+  // MARK: - Incomplete gamma
+
+  func testGammaincWithLargeShape() {
+    assertClose(gammainc(1e4, 1e4), 0.5013298083399552, "1e4")
+    assertClose(gammainc(1e6, 1e6), 0.5001329807608725, "1e6")
+    assertClose(gammaincc(1e6, 1.002e6), 0.022804095898769836, "1e6, upper")
+    assertClose(ChiSquaredDistribution(df: 20000).cdf(20000), 0.5013298083399552, "chi2")
+    // On both sides of the switch to the uniform expansion at 1e8; mpmath.
+    assertClose(gammaincc(9.9e7, 9.902e7), 0.022216981556415445, "9.9e7")
+    assertClose(gammainc(1.01e8, 1.0097e8), 0.001416158938094854, "1.01e8")
+    assertClose(gammainc(1.0001e8, 100_010_001), 0.5000531896443393, "1.0001e8")
+    assertClose(gammainc(94188288214.51009, 94186498891.77773), 2.7659468934631897e-09, "9e10")
+  }
+
+  func testGammainccKeepsItsDigitsInTheUpperTail() {
+    assertClose(gammaincc(1, 50), 1.9287498479639183e-22, "1, 50")
+    assertClose(gammaincc(200, 300), 3.3711032555258874e-10, "200, 300")
+  }
+
+  func testGammaincAtInfiniteArguments() {
+    XCTAssertEqual(gammainc(2, .infinity), 1)
+    XCTAssertEqual(gammaincc(2, .infinity), 0)
+    XCTAssertEqual(gammainc(.infinity, 2), 0)
+    XCTAssertTrue(gammainc(.infinity, .infinity).isNaN)
+    XCTAssertTrue(gammainc(-1, 2).isNaN)
+  }
+}

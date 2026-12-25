@@ -371,15 +371,7 @@ public struct TDistribution {
 
   /// Cumulative distribution function using incomplete beta.
   public func cdf(_ x: Double) -> Double {
-    let z = (x - loc) / scale
-    let t2 = z * z
-    let p = betainc(df / 2.0, 0.5, df / (df + t2))
-
-    if z >= 0 {
-      return 1.0 - 0.5 * p
-    } else {
-      return 0.5 * p
-    }
+    return tCdf((x - loc) / scale, df: df)
   }
 
   /// Percent point function using Newton-Raphson iteration.
@@ -393,7 +385,7 @@ public struct TDistribution {
     // Newton-Raphson iteration with lgamma for numerical stability
     for _ in 0..<100 {
       let t2 = x * x
-      let cdfVal = 0.5 + 0.5 * (1.0 - betainc(df / 2.0, 0.5, df / (df + t2))) * (x >= 0 ? 1 : -1)
+      let cdfVal = tCdf(x, df: df)
 
       // Use lgamma for stability with large df (tgamma overflows for df > 340)
       let logCoef =
@@ -699,8 +691,7 @@ public struct FDistribution {
     let z = (x - loc) / scale
     if z <= 0 { return 0.0 }
 
-    let u = dfn * z / (dfn * z + dfd)
-    return betainc(dfn / 2.0, dfd / 2.0, u)
+    return fCdf(z, dfn: dfn, dfd: dfd)
   }
 
   /// Percent point function using Newton-Raphson.
@@ -1162,12 +1153,22 @@ private func computeRanks(_ arr: [Double]) -> [Double] {
   return ranks
 }
 
-/// t-distribution CDF helper.
-private func tCdf(_ t: Double, df: Double) -> Double {
+/// Distribution function of Student's t.
+func tCdf(_ t: Double, df: Double) -> Double {
   if t == 0 { return 0.5 }
-  let x = df / (df + t * t)
-  let p = 0.5 * betainc(df / 2.0, 0.5, x)
+  let t2 = t * t
+  // Both parts of the ratio are formed directly: for large df, 1 − df/(df+t²) has no digits.
+  let p =
+    0.5 * regularizedBeta(
+      df / 2.0, 0.5, x: df / (df + t2), y: t2.isInfinite ? 1 : t2 / (df + t2))
   return t > 0 ? 1.0 - p : p
+}
+
+/// Distribution function of F at `z` > 0, and its complement when the degrees of freedom and
+/// the arguments are exchanged.
+func fCdf(_ z: Double, dfn: Double, dfd: Double) -> Double {
+  regularizedBeta(
+    dfn / 2.0, dfd / 2.0, x: 1 / (1 + dfd / (dfn * z)), y: 1 / (1 + dfn * z / dfd))
 }
 
 // MARK: - Descriptive Statistics Extensions

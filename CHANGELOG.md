@@ -22,6 +22,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A minus after `^` is read as the sign of the exponent. `5*2^-1` gave -25 instead of 2.5 and
   `2^-1` threw a parse error; only `2^(-1)` worked. In a build with MathLex as the parser, `2^-1`
   is still an error, because MathLex requires the parentheses.
+- `betainc` returns for every valid input. For some values it called itself without end and the
+  program stopped; the t, F, and beta distributions use it.
+- `betainc`, `gammainc`, and `gammaincc` are accurate for large parameters, and with them the
+  distribution functions of t, F, beta, gamma, and chi-squared. `gammaincc` keeps its digits in the
+  upper tail, where it returned 0. Infinite arguments of the gamma functions give the limits.
 - The conjugate transpose of a real matrix in an expression respects
   `LinAlg.maxEvaluatorMatrixElements`, as that of a complex matrix did.
 - The documentation of `erfinv` states its measured precision. It claimed about 15 digits
