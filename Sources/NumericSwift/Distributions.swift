@@ -1075,7 +1075,8 @@ public func pearsonr(_ x: [Double], _ y: [Double]) -> TestResult? {
     return TestResult(statistic: .nan, pvalue: .nan)
   }
 
-  let r = sumXY / Darwin.sqrt(sumX2 * sumY2)
+  // Rounding can put the ratio just outside [-1, 1] for collinear data.
+  let r = max(-1.0, min(1.0, sumXY / Darwin.sqrt(sumX2 * sumY2)))
 
   // t-statistic for correlation
   let t = r * Darwin.sqrt((n - 2) / (1 - r * r))

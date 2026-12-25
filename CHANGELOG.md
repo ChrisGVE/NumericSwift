@@ -37,6 +37,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `PoissonDistribution.ppf(1)` returns nil, as there is no largest value. For some rates it did not
   return. `ppf` and `cdf` take about the same time for every rate, and `rvs` no longer stops the
   program in a very rare draw.
+- `pearsonr` and `spearmanr` keep the coefficient within -1 and 1 for collinear data, where rounding
+  made the p-value NaN.
 - `NumberTheory.digitCount` is right at powers of the base, `carmichael` for prime powers above 2^53,
   and `modInverse` for negative values and for a modulus above 2^62, where it stopped the program.
 - `Complex.tanh` and `Complex.tan` give the limit for large arguments instead of NaN, and keep the

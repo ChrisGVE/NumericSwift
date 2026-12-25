@@ -231,6 +231,24 @@ final class ValidInputRegressionTests: XCTestCase {
     XCTAssertEqual(PoissonDistribution.candidate(12.9), 12)
   }
 
+  // MARK: - Correlation
+
+  /// Rounding put r above 1 for collinear data, and the p-value became NaN.
+  func testPearsonrOfCollinearData() throws {
+    var generator = SplitMix(state: 13)
+    for _ in 0..<500 {
+      let x = (0..<7).map { _ in Double.random(in: -10...10, using: &generator) }
+      let slope = Double.random(in: 0.1...5, using: &generator)
+      let rising = try XCTUnwrap(pearsonr(x, x.map { slope * $0 + 1 }))
+      XCTAssertEqual(rising.statistic, 1, accuracy: 1e-14)
+      XCTAssertLessThanOrEqual(rising.statistic, 1)
+      XCTAssertEqual(rising.pvalue, 0, accuracy: 1e-12)
+      let falling = try XCTUnwrap(pearsonr(x, x.map { 1 - slope * $0 }))
+      XCTAssertGreaterThanOrEqual(falling.statistic, -1)
+      XCTAssertEqual(falling.pvalue, 0, accuracy: 1e-12)
+    }
+  }
+
   // MARK: - Number theory (reference: Python integers)
 
   func testDigitCountAtPowersOfTheBase() {
@@ -290,5 +308,17 @@ final class ValidInputRegressionTests: XCTestCase {
       assertClose(t.re, value.im, relative: 1e-14, "tan, re")
       assertClose(t.im, -value.re, relative: 1e-14, "tan, im")
     }
+  }
+}
+
+/// Generator with a fixed seed, so that the collinear data are the same in every run.
+private struct SplitMix: RandomNumberGenerator {
+  var state: UInt64
+  mutating func next() -> UInt64 {
+    state &+= 0x9E37_79B9_7F4A_7C15
+    var z = state
+    z = (z ^ (z >> 30)) &* 0xBF58_476D_1CE4_E5B9
+    z = (z ^ (z >> 27)) &* 0x94D0_49BB_1331_11EB
+    return z ^ (z >> 31)
   }
 }
