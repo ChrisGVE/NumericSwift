@@ -22,6 +22,11 @@ Phase 0 release-build binary size baseline. Records the `swift build -c release`
 module object size before any unification work. Later phases compare against this
 to catch accidental code-size regressions.
 
+### `complex-inverse-functions.txt`
+
+Reference values of `Complex.asin`, `acos`, `asinh`, and `acosh` from numpy, one row per point, in
+hexadecimal floating-point form. Used by `ComplexFunctionsTests`. It is not part of the parity corpus.
+
 ## Value kinds covered
 
 | Kind | Description |

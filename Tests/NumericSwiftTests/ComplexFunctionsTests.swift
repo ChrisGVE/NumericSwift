@@ -12,7 +12,7 @@
 //  Oracle: numpy.complex128 / scipy (principal branches):
 //    sqrt(-1)  = +1j         (NOT -1j)
 //    log(-1)   = +πj         (NOT -πj)
-//    asin(2)   = π/2 - i·ln(2+√3)
+//    asin(2)   = π/2 + i·ln(2+√3)
 //  Branch: fix/issue-19-coverage  Refs #19
 //
 
@@ -786,10 +786,48 @@ final class ComplexFunctionsTests: XCTestCase {
     }
 
     func testAsin_outsideDomain_two() {
-        // asin(2) = π/2 - i·ln(2 + √3)
-        // numpy: arcsin(2+0j) = (1.5707963267948966-1.3169578969248166j)
-        let z = Complex(re: 2.0, im: 0.0).asin
-        assertComplexClose(z, re: .pi / 2, im: -1.3169578969248166, tol: 1e-12)
+        // asin(2 ± 0i) = π/2 ± i·ln(2 + √3): the sign of the zero tells the side of the cut.
+        // numpy: arcsin(2+0j) = (1.5707963267948966+1.3169578969248166j)
+        let above = Complex(re: 2.0, im: 0.0).asin
+        assertComplexClose(above, re: .pi / 2, im: 1.3169578969248166, tol: 1e-12)
+        let below = Complex(re: 2.0, im: -0.0).asin
+        assertComplexClose(below, re: .pi / 2, im: -1.3169578969248166, tol: 1e-12)
+    }
+
+    /// asin, acos, asinh and acosh against numpy: a grid of both signs from 0.3 to 1e200, points
+    /// on and next to the branch cuts, zeros of both signs, and values near the largest Double.
+    func testInverseFunctions_matchNumpyOnTheWholePlane() throws {
+        let url = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+            .appendingPathComponent("Fixtures/complex-inverse-functions.txt")
+        let functions: [String: (Complex) -> Complex] = [
+            "asin": { $0.asin }, "acos": { $0.acos }, "asinh": { $0.asinh }, "acosh": { $0.acosh },
+        ]
+        var rows = 0
+        for line in try String(contentsOf: url, encoding: .utf8).split(separator: "\n")
+        where !line.hasPrefix("#") {
+            let fields = line.split(separator: " ").map(String.init)
+            let function = try XCTUnwrap(functions[fields[0]])
+            let v = try fields.dropFirst().map { try XCTUnwrap(Double($0)) }
+            let z = Complex(re: v[0], im: v[1])
+            let w = function(z)
+            for (actual, expected) in [(w.re, v[2]), (w.im, v[3])] {
+                XCTAssertEqual(actual, expected, accuracy: abs(expected) * 1e-13, "\(fields[0])(\(z))")
+                XCTAssertEqual(actual.sign, expected.sign, "sign of \(fields[0])(\(z))")
+            }
+            rows += 1
+        }
+        XCTAssertEqual(rows, 636)
+    }
+
+    /// C99 Annex G.6: limits at infinity.
+    func testInverseFunctions_atInfinity() {
+        let z = Complex(re: .infinity, im: .infinity)
+        XCTAssertEqual(z.asin, Complex(re: .pi / 4, im: .infinity))
+        XCTAssertEqual(z.acos, Complex(re: .pi / 4, im: -.infinity))
+        XCTAssertEqual(z.asinh, Complex(re: .infinity, im: .pi / 4))
+        XCTAssertEqual(z.acosh, Complex(re: .infinity, im: .pi / 4))
+        XCTAssertEqual(Complex(re: -.infinity, im: 1).acosh, Complex(re: .infinity, im: .pi))
+        XCTAssertTrue(Complex(re: .nan, im: 1).asin.re.isNaN)
     }
 
     func testCasin_freeFunctionAlias() {
@@ -817,8 +855,6 @@ final class ComplexFunctionsTests: XCTestCase {
     }
 
     func testAcos_knownValues() {
-        // acos(z) = -i * log(z + sqrt(z²-1))
-        // For z = 0.4+0.2i: acos gives a branch value. Verified by forward computation.
         // numpy: np.arccos(0.4+0.2j) = (1.1692099351270906-0.2156124185558297j)
         let z = Complex(re: 0.4, im: 0.2).acos
         assertComplexClose(z, re: 1.1692099351270906, im: -0.2156124185558297, tol: 1e-12)

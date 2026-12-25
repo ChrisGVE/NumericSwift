@@ -43,6 +43,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   and `modInverse` for negative values and for a modulus above 2^62, where it stopped the program.
 - `Complex.tanh` and `Complex.tan` give the limit for large arguments instead of NaN, and keep the
   digits of a small second part (`tanh(22 + i)` lost its imaginary part).
+- `Complex.asin`, `acos`, `asinh`, and `acosh` agree with NumPy over the whole plane. For more than
+  half of the arguments tried they took another branch, lost digits, or overflowed. On a branch
+  cut the sign can change: `asin(2 + 0i)` is π/2 + 1.317i, not π/2 - 1.317i.
 - The conjugate transpose of a real matrix in an expression respects
   `LinAlg.maxEvaluatorMatrixElements`, as that of a complex matrix did.
 - The documentation of `erfinv` states its measured precision. It claimed about 15 digits

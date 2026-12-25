@@ -386,19 +386,29 @@ extension Complex {
         return Complex(re: t.im, im: -t.re)
     }
 
-    /// Inverse sine (arcsine)
-    /// asin(z) = -i * log(iz + sqrt(1 - z²))
+    /// Inverse sine (arcsine), principal value: Re in [-π/2, π/2]
+    ///
+    /// The branch cuts are the real axis outside [-1, 1]. On a cut the sign of a zero
+    /// imaginary part tells the side, as in NumPy: asin(2 + 0i) = π/2 + 1.317i and
+    /// asin(2 - 0i) = π/2 - 1.317i.
     public var asin: Complex {
-        let iz = Complex.i * self
-        let sqrt1mz2 = (Complex.one - self.squared).sqrt
-        return -Complex.i * (iz + sqrt1mz2).log
+        // asin(z) = -i·asinh(iz)
+        let w = Complex(re: -im, im: re).asinh
+        return Complex(re: w.im, im: -w.re)
     }
 
-    /// Inverse cosine (arccosine)
-    /// acos(z) = -i * log(z + sqrt(z² - 1))
+    /// Inverse cosine (arccosine), principal value: Re in [0, π]
+    ///
+    /// The branch cuts are those of ``asin``: acos(2 + 0i) = -1.317i, acos(2 - 0i) = 1.317i.
     public var acos: Complex {
-        let sqrtz2m1 = (self.squared - Complex.one).sqrt
-        return -Complex.i * (self + sqrtz2m1).log
+        guard !isNearOverflow else {
+            return Complex(re: Darwin.atan2(Swift.abs(im), re),
+                           im: -Darwin.copysign(logOfDouble, im))
+        }
+        let s1 = Self.root(1 - re, -im)
+        let s2 = Self.root(1 + re, im)
+        return Complex(re: 2 * Darwin.atan2(s1.re, s2.re),
+                       im: Darwin.asinh(s2.re * s1.im - s2.im * s1.re))
     }
 
     /// Inverse tangent (arctangent)
@@ -454,16 +464,57 @@ extension Complex {
     /// |Re z| above which 1 - |tanh(z)| is below the resolution of Double.
     private static let tanhSaturation = 22.0
 
-    /// Inverse hyperbolic sine: asinh(z) = log(z + sqrt(z² + 1))
+    /// Inverse hyperbolic sine, principal value: Im in [-π/2, π/2]
+    ///
+    /// The branch cuts are the imaginary axis outside [-i, i].
     public var asinh: Complex {
-        let sqrtz2p1 = (self.squared + Complex.one).sqrt
-        return (self + sqrtz2p1).log
+        guard !isNearOverflow else {
+            return Complex(re: Darwin.copysign(logOfDouble, re),
+                           im: Darwin.atan2(im, Swift.abs(re)))
+        }
+        let s1 = Self.root(1 + im, -re)
+        let s2 = Self.root(1 - im, re)
+        return Complex(re: Darwin.asinh(s1.re * s2.im - s2.re * s1.im),
+                       im: Darwin.atan2(im, s1.re * s2.re - s1.im * s2.im))
     }
 
-    /// Inverse hyperbolic cosine: acosh(z) = log(z + sqrt(z² - 1))
+    /// Inverse hyperbolic cosine, principal value: Re ≥ 0, Im in [-π, π]
+    ///
+    /// The branch cut is the real axis below 1.
     public var acosh: Complex {
-        let sqrtz2m1 = (self.squared - Complex.one).sqrt
-        return (self + sqrtz2m1).log
+        guard !isNearOverflow else {
+            return Complex(re: logOfDouble, im: Darwin.atan2(im, re))
+        }
+        let s1 = Self.root(re - 1, im)
+        let s2 = Self.root(re + 1, im)
+        return Complex(re: Darwin.asinh(s1.re * s2.re + s1.im * s2.im),
+                       im: 2 * Darwin.atan2(s1.im, s2.re))
+    }
+
+    // The four functions above follow W. Kahan, "Branch Cuts for Complex Elementary Functions"
+    // (1987), as Python's cmath does. The textbook forms with log(z + sqrt(z² ± 1)) overflow in
+    // z², cancel in the sum, and take the other branch in part of the plane.
+
+    /// Whether z is so large that the square roots of 1 ± z could overflow.
+    private var isNearOverflow: Bool {
+        let limit = Double.greatestFiniteMagnitude / 16
+        return Swift.abs(re) > limit || Swift.abs(im) > limit
+    }
+
+    /// ln|2z|, the real part of asinh and acosh for large z.
+    private var logOfDouble: Double {
+        Darwin.log(Darwin.hypot(re / 4, im / 4)) + 3 * M_LN2
+    }
+
+    /// Principal square root of x + iy without rounding through an angle: the root of a negative
+    /// number has a real part of exactly 0, and the sign of a zero y is kept.
+    private static func root(_ x: Double, _ y: Double) -> Complex {
+        let larger = 0.5 * (2 * (Swift.abs(x) + Darwin.hypot(x, y))).squareRoot()
+        guard larger != 0 else { return Complex(re: 0, im: y) }
+        let smaller = Swift.abs(y) / (2 * larger)
+        return x >= 0
+            ? Complex(re: larger, im: Darwin.copysign(smaller, y))
+            : Complex(re: smaller, im: Darwin.copysign(larger, y))
     }
 
     /// Inverse hyperbolic tangent: atanh(z) = 0.5 * log((1+z)/(1-z))
