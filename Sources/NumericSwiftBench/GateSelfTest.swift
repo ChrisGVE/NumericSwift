@@ -25,6 +25,8 @@
 //
 // Usage (invoked from main.swift when BENCH_SELF_TEST=1):
 //   runGateSelfTests()
+//
+// Licensed under the Apache License, Version 2.0.
 
 import Foundation
 import NumericSwift

@@ -12,6 +12,8 @@
 //   ratio = t_leg_A / t_leg_B ≤ 1.15 (15% statistical tolerance)
 // Both legs execute identical scalar expression evaluation so the expected
 // ratio is indistinguishable from 1.0 up to scheduler jitter.
+//
+// Licensed under the Apache License, Version 2.0.
 
 import Foundation
 import NumericSwift

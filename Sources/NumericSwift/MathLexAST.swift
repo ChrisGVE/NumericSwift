@@ -7,6 +7,8 @@
 //
 //      let ast = try JSONDecoder().decode(MathLexExpression.self, from: jsonData)
 //
+//  Licensed under the Apache License, Version 2.0.
+//
 
 import Foundation
 

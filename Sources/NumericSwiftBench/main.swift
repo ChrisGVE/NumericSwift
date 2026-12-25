@@ -35,6 +35,8 @@
 //   Gate 2: expr-driven matmul via evaluateUnified vs LinAlg.dot (≤1.10).
 //   Gate 3: complex-matmul via evaluateUnified vs 4× LinAlg.dot (≤1.10).
 //   Gate 4: exp(M) via evaluateUnified vs LinAlg.expm direct (≤1.10).
+//
+// Licensed under the Apache License, Version 2.0.
 
 import Foundation
 import NumericSwift

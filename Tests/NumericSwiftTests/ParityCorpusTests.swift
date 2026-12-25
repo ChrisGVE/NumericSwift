@@ -17,6 +17,8 @@
 //   7. Group-B error entries carry expected categories
 //   8. Bilinear complex dot ≠ Hermitian inner product
 //   9. Minimum corpus entry count (regression guard)
+//
+// Licensed under the Apache License, Version 2.0.
 
 import Foundation
 import XCTest

@@ -5,6 +5,8 @@
 //  Tests for NumericSwift integration with PlotSwift.
 //  These tests only run when compiled with NUMERICSWIFT_PLOTSWIFT=1.
 //
+//  Licensed under the Apache License, Version 2.0.
+//
 
 #if NUMERICSWIFT_PLOTSWIFT
 

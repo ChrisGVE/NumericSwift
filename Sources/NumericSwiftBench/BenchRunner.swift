@@ -8,6 +8,8 @@
 //   2. Register gates via register(_:).
 //   3. Call run() to execute all gates and print the summary.
 //   4. Inspect exitCode to propagate failures to the shell.
+//
+// Licensed under the Apache License, Version 2.0.
 
 import Foundation
 

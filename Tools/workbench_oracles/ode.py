@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# Licensed under the Apache License, Version 2.0.
 """Oracle generator for the NumericSwift workbench — Integration (ODE) domain.
 
 Computes bit-exact reference ODE solutions with scipy and freezes them as the

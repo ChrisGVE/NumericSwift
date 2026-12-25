@@ -5,6 +5,8 @@
 //  Tests for degenerate and edge-case inputs to spatial algorithms.
 //  The goal is to document and verify current behavior — no crashes, predictable results.
 //
+//  Licensed under the Apache License, Version 2.0.
+//
 
 import XCTest
 

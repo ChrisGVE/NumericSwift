@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# Licensed under the Apache License, Version 2.0.
 """Oracle generator for the NumericSwift workbench — Complex domain.
 
 Computes bit-exact reference values for Complex arithmetic + transcendental

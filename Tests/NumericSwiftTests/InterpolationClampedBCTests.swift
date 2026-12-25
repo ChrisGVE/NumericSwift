@@ -9,6 +9,8 @@
 //
 // All expected values are frozen literals obtained from SciPy 1.x and must
 // NOT be regenerated from this library's evaluator.
+//
+// Licensed under the Apache License, Version 2.0.
 
 import XCTest
 

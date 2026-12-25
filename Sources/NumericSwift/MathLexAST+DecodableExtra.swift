@@ -4,6 +4,8 @@
 //
 //  Collections, linear algebra, set theory, and tensor decode helpers.
 //
+//  Licensed under the Apache License, Version 2.0.
+//
 
 import Foundation
 

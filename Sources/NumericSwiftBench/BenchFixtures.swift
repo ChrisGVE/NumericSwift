@@ -7,6 +7,8 @@
 // All inputs are seeded from a fixed constant so benchmark runs are
 // reproducible across machines and compiler versions. No randomness is
 // introduced at bench time.
+//
+// Licensed under the Apache License, Version 2.0.
 
 import Foundation
 import NumericSwift

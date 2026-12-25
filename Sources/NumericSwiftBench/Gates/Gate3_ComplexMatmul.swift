@@ -23,6 +23,8 @@
 // the dispatch cost of routing through the NumericValue pipeline.
 //
 // Gate state: ACTIVE (Phase 3 unified evaluator shipped).
+//
+// Licensed under the Apache License, Version 2.0.
 
 import Foundation
 import NumericSwift

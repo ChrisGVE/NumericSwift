@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# Licensed under the Apache License, Version 2.0.
 """Oracle generator for the NumericSwift workbench — Cluster (clustering) domain.
 
 Computes bit-exact reference scalars with scikit-learn and freezes them as the
