@@ -230,4 +230,29 @@ final class ValidInputRegressionTests: XCTestCase {
     XCTAssertNil(PoissonDistribution.candidate(-0.5))
     XCTAssertEqual(PoissonDistribution.candidate(12.9), 12)
   }
+
+  // MARK: - Number theory (reference: Python integers)
+
+  func testDigitCountAtPowersOfTheBase() {
+    XCTAssertEqual(NumberTheory.digitCount(1000), 4)
+    XCTAssertEqual(NumberTheory.digitCount(999), 3)
+    XCTAssertEqual(NumberTheory.digitCount(243, base: 3), 6)
+    XCTAssertEqual(NumberTheory.digitCount(.max), 19)
+    XCTAssertEqual(NumberTheory.digitCount(.max, base: 2), 63)
+  }
+
+  func testCarmichaelOfLargePrimePower() {
+    XCTAssertEqual(NumberTheory.carmichael(4_052_555_153_018_976_267), 2_701_703_435_345_984_178)
+    XCTAssertEqual(NumberTheory.carmichael(9), 6)
+    XCTAssertEqual(NumberTheory.carmichael(561), 80)
+  }
+
+  func testModInverseWithLargeModulusAndNegativeValue() {
+    XCTAssertEqual(NumberTheory.modInverse(4, .max), 2_305_843_009_213_693_952)
+    XCTAssertEqual(NumberTheory.modInverse(-5, 7), 4)
+    XCTAssertEqual(NumberTheory.modInverse(-1, 7), 6)
+    XCTAssertEqual(NumberTheory.modInverse(3, 1), 0)
+    XCTAssertNil(NumberTheory.modInverse(2, 4))
+    XCTAssertNotNil(NumberTheory.modInverse(.min, .max))
+  }
 }

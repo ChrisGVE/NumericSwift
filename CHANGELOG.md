@@ -37,6 +37,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `PoissonDistribution.ppf(1)` returns nil, as there is no largest value. For some rates it did not
   return. `ppf` and `cdf` take about the same time for every rate, and `rvs` no longer stops the
   program in a very rare draw.
+- `NumberTheory.digitCount` is right at powers of the base, `carmichael` for prime powers above 2^53,
+  and `modInverse` for negative values and for a modulus above 2^62, where it stopped the program.
 - The conjugate transpose of a real matrix in an expression respects
   `LinAlg.maxEvaluatorMatrixElements`, as that of a complex matrix did.
 - The documentation of `erfinv` states its measured precision. It claimed about 15 digits
