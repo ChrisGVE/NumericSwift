@@ -119,4 +119,35 @@ final class ValidInputRegressionTests: XCTestCase {
     XCTAssertEqual(besseli(3, -1000), -.infinity)
     XCTAssertEqual(besseli(100_000, 1), 0)
   }
+
+  // MARK: - Zeta
+
+  func testZetaBetweenZeroAndOne() {
+    // mpmath
+    let cases: [(s: Double, value: Double)] = [
+      (1e-6, -0.5000009189395364), (0.01, -0.5092907140398399), (0.1, -0.6030375198562418),
+      (0.5, -1.4603545088095868), (0.9, -9.430114019402255), (0.999, -999.4228571557879),
+    ]
+    for (s, value) in cases { assertClose(zeta(s), value, "zeta(\(s))") }
+  }
+
+  func testComplexZeta() {
+    // mpmath. The fourth point is a zero of 1 − 2^(1−s), by which the old form divided.
+    let cases: [(s: Complex, value: Complex)] = [
+      (Complex(re: 0.5, im: 14), Complex(re: 0.02224114260999359, im: -0.10325812326645006)),
+      (Complex(re: 0.1, im: 3), Complex(re: 0.45748513482791187, im: -0.045723698181463164)),
+      (Complex(re: 0.75, im: -20), Complex(re: 0.5846814242960432, im: 0.8432855290922587)),
+      (
+        Complex(re: 1, im: 9.064720283654388),
+        Complex(re: 1.3465795428363172, im: 0.1098831367962695)
+      ),
+      (Complex(re: -3, im: 5), Complex(re: -0.0993951131828537, im: 0.5388200489854871)),
+      (Complex(re: -1.5, im: 600), Complex(re: -1843.1817041135314, im: 9968.690181441274)),
+      (Complex(re: 0.3, im: 1000), Complex(re: -0.9207244943042278, im: 2.211548152230102)),
+    ]
+    for (s, value) in cases {
+      XCTAssertEqual((czeta(s) - value).abs, 0, accuracy: value.abs * 1e-11, "czeta(\(s))")
+    }
+    XCTAssertTrue(czeta(Complex(re: 0.5, im: 1e8)).re.isNaN, "beyond the documented limit")
+  }
 }
