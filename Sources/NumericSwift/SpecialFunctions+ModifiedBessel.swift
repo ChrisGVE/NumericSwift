@@ -19,8 +19,8 @@ private let rescaleExponent = 800
 /// Modified Bessel function of the first kind: Iₙ(x)
 ///
 /// Evaluated by its power series. All terms are positive, so no digits cancel; about x/2
-/// of them are needed. The relative error grows with the order: about 1e-13 at 1e4 and 1e-9
-/// at 1e6.
+/// of them are needed. The relative error grows with the order: up to about 3e-12 at 1e4 and
+/// 1e-9 at 1e6.
 public func besseli(_ n: Int, _ x: Double) -> Double {
   // `abs(Int.min)` traps; an order outside Int32 range is not meaningful → NaN.
   guard let order = Int32(exactly: n), x.isFinite else { return .nan }
@@ -93,6 +93,7 @@ private func besseliSeries(_ n: Int, _ x: Double) -> Double {
 public func besselk(_ n: Int, _ x: Double) -> Double {
   // `abs(Int.min)` traps; an order outside Int32 range is not meaningful → NaN.
   guard let order = Int32(exactly: n) else { return .nan }
+  guard !x.isNaN else { return .nan }
   guard x > 0 else { return .infinity }
   // Below the smallest positive number for every order in range.
   if x > 1.0e15 { return 0 }

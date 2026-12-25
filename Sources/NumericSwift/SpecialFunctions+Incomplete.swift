@@ -13,7 +13,7 @@ import Darwin
 
 /// Parameter size from which the uniform expansion is used. Its first omitted term is of
 /// relative size 1/a^1.5 with a small coefficient, below 1e-14 here.
-private let uniformLimit = 1.0e8
+let uniformLimit = 1.0e8
 
 /// Bound on the terms of a series or continued fraction. Below ``uniformLimit`` at most
 /// about 1e5 are needed; the bound only makes sure that every call returns.
@@ -21,7 +21,7 @@ private let maxTerms = 2_000_000
 
 /// Parameter size from which the beta function is replaced by its limit, the gamma function.
 /// The relative error is about 1 / size.
-private let gammaLimit = 1.0e100
+let gammaLimit = 1.0e100
 
 // MARK: - Incomplete beta
 
@@ -46,9 +46,10 @@ func regularizedBeta(_ a: Double, _ b: Double, x: Double, y: Double) -> Double {
   if b > gammaLimit { return gammainc(a, -b * (x < 0.5 ? Darwin.log1p(-x) : Darwin.log(y))) }
   if a > gammaLimit { return gammaincc(b, -a * (y < 0.5 ? Darwin.log1p(-y) : Darwin.log(x))) }
 
-  // The fraction converges quickly for x below this point; beyond it use I_x(a,b) = 1 − I_y(b,a).
-  // Decided once: with x next to the point, rounding can put y above its own point as well.
-  if x > (a + 1) / (a + b + 2) {
+  // The fraction converges quickly for x below (a+1)/(a+b+2); beyond it use
+  // I_x(a,b) = 1 − I_y(b,a). Written with x and y, because for a very large a both x and that
+  // point round to 1. Decided once: next to the point, rounding can put y above its own as well.
+  if x * (b + 1) > y * (a + 1) {
     return 1 - betaFraction(b, a, x: y, y: x)
   }
   return betaFraction(a, b, x: x, y: y)
@@ -102,6 +103,8 @@ func betaPowerTerm(_ a: Double, _ b: Double, x: Double, y: Double) -> Double {
 /// Leading terms of the uniform expansion of I_x(a,b) for large a and b (DLMF 8.18.9).
 private func uniformBeta(_ a: Double, _ b: Double, x: Double, y: Double) -> Double {
   let total = a + b
+  // Parameters of this size give a step at x = a/(a+b), which depends on their ratio only.
+  if total.isInfinite { return uniformBeta(a / 4, b / 4, x: x, y: y) }
   let difference = SaddlePoint.difference(b, x, a, y)
   let deviance =
     SaddlePoint.deviance(a, mean: total * x, difference: difference)
@@ -110,7 +113,7 @@ private func uniformBeta(_ a: Double, _ b: Double, x: Double, y: Double) -> Doub
 
   let correction: Double
   if abs(z) < 1e-3 {
-    correction = (b - a) / (3 * (a * b * total).squareRoot())
+    correction = (b - a) / total / (3 * (a / total * b).squareRoot())
   } else {
     correction = 1 / z - (a / total * b).squareRoot() / difference
   }

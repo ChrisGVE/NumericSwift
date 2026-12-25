@@ -44,7 +44,7 @@ public func zeta(_ s: Double) -> Double {
       return 0
     }
     let t: Double = 1.0 - s
-    let sinTerm: Double = Darwin.sin(Double.pi * s / 2.0)
+    let sinTerm: Double = Darwin.sin(Double.pi / 2.0 * reducedSineArgument(Complex(s)).re)
     if sinTerm == 0 { return 0 }
     let zt: Double = zeta(t)
     // Functional equation in log-space: tgamma(t) overflows to Inf for t > 171
@@ -101,6 +101,15 @@ private func zetaEulerMaclaurin(_ s: Double, terms: Int) -> Double {
   return sum
 }
 
+/// A number r with sin(πr/2) = sin(πs/2) and |Re r| ≤ 1. The reduction is exact, so the sine
+/// keeps its digits next to its zeros at the even integers.
+private func reducedSineArgument(_ s: Complex) -> Complex {
+  let re = s.re.remainder(dividingBy: 4)
+  if re > 1 { return Complex(re: 2 - re, im: -s.im) }
+  if re < -1 { return Complex(re: -2 - re, im: -s.im) }
+  return Complex(re: re, im: s.im)
+}
+
 // MARK: - Complex argument
 
 /// Largest |Im s| for which ``czeta(_:)`` is evaluated. The work grows with |Im s|.
@@ -108,9 +117,10 @@ private let czetaImaginaryLimit = 1.0e7
 
 /// Complex Riemann zeta function ζ(s)
 ///
-/// The number of terms grows with |Im s|, and so does the relative error: about 1e-11 at
-/// |Im s| = 1e3 and 1e-9 at 1e6. Above |Im s| = 1e7 the function returns NaN, as
-/// `scipy.special.zeta` does above its own limit of 1e9.
+/// The number of terms grows with |Im s|, and so does the relative error: up to about 1e-11 at
+/// |Im s| = 1e3, 1e-8 at 1e6, and 3e-8 at 1e7. A part of the result that is much smaller than
+/// the other has fewer digits, except next to the real axis. Above |Im s| = 1e7 the function
+/// returns NaN, as `scipy.special.zeta` does above its own limit of 1e9.
 public func czeta(_ s: Complex) -> Complex {
   // Special case: pole at s = 1
   if s.isReal(tolerance: 1e-15) && abs(s.re - 1) < 1e-15 {
@@ -141,21 +151,29 @@ public func czeta(_ s: Complex) -> Complex {
 
 /// ζ(s) = 2·(2π)^(s−1)·sin(πs/2)·Γ(1−s)·ζ(1−s), for Im s > 0.
 ///
-/// In logarithms: sin and Γ leave the range of Double in opposite directions for large Im s.
+/// The magnitudes are added as logarithms, because sin and Γ leave the range of Double in
+/// opposite directions for large Im s. The sine itself is a factor and not a logarithm: its
+/// imaginary part is small near the real axis and would be lost beside a phase of π.
 private func czetaReflection(_ s: Complex) -> Complex {
-  let halfPiS: Complex = (Double.pi / 2.0) * s
-  let logSine: Complex
-  if halfPiS.im < 20 {
-    logSine = halfPiS.sin.log
+  let mirrored = Complex.one - s
+  let logFactor: Complex = (s - 1.0) * Darwin.log(2 * Double.pi) + clgamma(mirrored)
+  var logMagnitude = logFactor.re
+
+  let sine: Complex
+  if s.im < 12 {
+    sine = ((Double.pi / 2) * reducedSineArgument(s)).sin
   } else {
-    // sin w = (i/2)·e^(−iw)·(1 − e^(2iw)), and the last factor is 1 here.
-    logSine = Complex(re: halfPiS.im - Darwin.log(2.0), im: Double.pi / 2 - halfPiS.re)
+    // sin(u + iv) = (e^v/2)·(sin u + i·cos u)·(1 − e^(2iu − 2v)), and the last factor is 1 here.
+    let u = Double.pi / 2 * s.re.remainder(dividingBy: 4)
+    sine = Complex(re: Darwin.sin(u) / 2, im: Darwin.cos(u) / 2)
+    logMagnitude += Double.pi / 2 * s.im
   }
 
-  let mirrored = Complex.one - s
-  let logFactor: Complex =
-    (s - 1.0) * Darwin.log(2 * Double.pi) + logSine + clgamma(mirrored)
-  return 2.0 * logFactor.exp * czetaEulerMaclaurin(mirrored)
+  let phase = Complex(re: Darwin.cos(logFactor.im), im: Darwin.sin(logFactor.im))
+  let direction: Complex = 2.0 * phase * sine * czetaEulerMaclaurin(mirrored)
+  // In two halves: the exponential alone can overflow where the product does not.
+  let half = Darwin.exp(logMagnitude / 2)
+  return Complex(re: direction.re * half * half, im: direction.im * half * half)
 }
 
 /// Euler–Maclaurin summation for Re s ≥ −½, s ≠ 1. The number of terms is chosen so that

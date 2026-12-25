@@ -691,8 +691,8 @@ public struct FDistribution {
       cdf: { fCdf($0, dfn: dfn, dfd: dfd) },
       sf: { fCdf(1 / $0, dfn: dfd, dfd: dfn) },
       logSlope: {
-        betaPowerTerm(
-          dfn / 2.0, dfd / 2.0, x: 1 / (1 + dfd / (dfn * $0)), y: 1 / (1 + dfn * $0 / dfd))
+        let (x, y) = fArguments($0, dfn: dfn, dfd: dfd)
+        return betaPowerTerm(dfn / 2.0, dfd / 2.0, x: x, y: y)
       })
     return loc + scale * quantile
   }
@@ -1142,8 +1142,32 @@ func tCdf(_ t: Double, df: Double) -> Double {
 /// Distribution function of F at `z` > 0, and its complement when the degrees of freedom and
 /// the arguments are exchanged.
 func fCdf(_ z: Double, dfn: Double, dfd: Double) -> Double {
-  regularizedBeta(
-    dfn / 2.0, dfd / 2.0, x: 1 / (1 + dfd / (dfn * z)), y: 1 / (1 + dfn * z / dfd))
+  let a = dfn / 2.0
+  let b = dfd / 2.0
+  // One parameter is so large that the arguments of the beta function can fall below the
+  // smallest positive number. Its limit, the gamma function, does not need them.
+  if b > gammaLimit && a <= uniformLimit {
+    return gammainc(a, scaledLogOnePlus(a * z, over: b))
+  }
+  if a > gammaLimit && b <= uniformLimit {
+    return gammaincc(b, scaledLogOnePlus(b / z, over: a))
+  }
+  let (x, y) = fArguments(z, dfn: dfn, dfd: dfd)
+  return regularizedBeta(a, b, x: x, y: y)
+}
+
+/// x = r/(1+r) and y = 1/(1+r) for r = z·dfn/dfd, without loss when r leaves the range of Double.
+private func fArguments(_ z: Double, dfn: Double, dfd: Double) -> (x: Double, y: Double) {
+  let ratio = dfn / dfd * z
+  if ratio < 1 { return (ratio / (1 + ratio), 1 / (1 + ratio)) }
+  let inverse = dfd / dfn / z
+  return (1 / (1 + inverse), inverse / (1 + inverse))
+}
+
+/// size·ln(1 + value/size), which is `value` itself when the quotient is negligible.
+private func scaledLogOnePlus(_ value: Double, over size: Double) -> Double {
+  let quotient = value / size
+  return quotient < 1e-17 ? value : size * Darwin.log1p(quotient)
 }
 
 // MARK: - Descriptive Statistics Extensions

@@ -39,7 +39,10 @@ enum SaddlePoint {
   static func deviance(_ n: Double, mean: Double, difference: Double) -> Double {
     let u = difference / n
     guard abs(u) < 0.4 else {
-      return n * Darwin.log(n / mean) + difference
+      let ratio = n / mean
+      // The quotient of two numbers far apart can leave the range of Double.
+      let logRatio = ratio.isNormal ? Darwin.log(ratio) : Darwin.log(n) - Darwin.log(mean)
+      return n * logRatio + difference
     }
     // u − ln(1+u) with v = u/(2+u) and ln(1+u) = 2·atanh(v): the leading terms cancel exactly.
     let v = u / (2 + u)

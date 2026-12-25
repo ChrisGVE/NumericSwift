@@ -31,7 +31,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `besseli` for large orders.
 - `zeta` is accurate between 0 and 1 (`zeta(0.5)` gave -1.375 instead of -1.460) and just below 0,
   where it could give infinity. `czeta` is accurate in the whole plane up to an imaginary part of
-  1e7, with a relative error that grows with it to about 1e-9. Beyond that it returns NaN.
+  1e7, with a relative error that grows with it to about 3e-8. Beyond that it returns NaN.
 - The quantiles of the gamma, chi-squared, F, and beta distributions are no longer cut off at 0.001
   and 0.999, and `FDistribution.ppf` works with `dfd` = 2.
 - `BinomialDistribution` works for more than about 1000 trials; `pmf` and `cdf` gave infinity.
@@ -42,6 +42,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   made the p-value NaN, and work for data whose squares leave the range of `Double`.
 - `NumberTheory.digitCount` is right at powers of the base, `carmichael` for prime powers above 2^53,
   and `modInverse` for negative values and for a modulus above 2^62, where it stopped the program.
+- `besselk` of NaN is NaN; it was infinity.
 - `Complex.tanh` and `Complex.tan` give the limit for large arguments instead of NaN, and keep the
   digits of a small second part (`tanh(22 + i)` lost its imaginary part).
 - The conjugate transpose of a real matrix in an expression respects

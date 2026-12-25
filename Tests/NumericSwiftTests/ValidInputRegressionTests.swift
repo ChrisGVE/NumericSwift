@@ -49,6 +49,25 @@ final class ValidInputRegressionTests: XCTestCase {
     assertClose(TDistribution(df: 1e300).cdf(1), 0.8413447460685429, "df 1e300")
   }
 
+  /// With one parameter from about 1e17 on, x and the point where the fraction changes sides
+  /// both round to 1, and the slow side was taken. mpmath.
+  func testBetaincWithOneParameterBeyondTheResolutionOfX() {
+    assertClose(TDistribution(df: 1e17).cdf(0.001), 0.50039894221391106, "t")
+    assertClose(FDistribution(dfn: 1e17, dfd: 1).cdf(1e6), 0.99920211557217787, "F")
+    assertClose(betainc(0.05, 1e17, 1e-20), 0.72717922905292265, "beta")
+  }
+
+  /// Products and quotients of the arguments that leave the range of Double. mpmath.
+  func testBetaincWhereIntermediateValuesLeaveTheRangeOfDouble() {
+    assertClose(betainc(1e9, 1e200, 1e-191), 0.50000420522072604, "a·b·(a+b)")
+    XCTAssertEqual(betainc(1e308, 1.2e308, 0.4), 0, "a+b, below the mean")
+    XCTAssertEqual(betainc(1e308, 1.2e308, 0.5), 1, "a+b, above the mean")
+    assertClose(betainc(0.5, 1, 1e-310), 9.9999999999999847e-156, "a/x")
+    assertClose(FDistribution(dfn: 2, dfd: 1e101).cdf(1e-209), 1e-209, "dfd/(dfn·x)")
+    assertClose(
+      FDistribution(dfn: 1e10, dfd: 0.05).cdf(1e300), 0.99999997075881503, relative: 1e-15, "dfn·x")
+  }
+
   func testBetaincRejectsParametersOutsideItsDomain() {
     XCTAssertTrue(betainc(-1.5, 2, 0.5).isNaN)
     XCTAssertTrue(betainc(2, .infinity, 0.5).isNaN)
@@ -120,6 +139,7 @@ final class ValidInputRegressionTests: XCTestCase {
     XCTAssertEqual(besselk(Int(Int32.max), 1), .infinity)
     XCTAssertEqual(besselk(2, 1e-200), .infinity)
     XCTAssertEqual(besselk(0, 1e20), 0)
+    XCTAssertTrue(besselk(0, .nan).isNaN)
     XCTAssertEqual(besselk(3, 1000), 0)
     // Known without 2^31 steps of the recurrence.
     XCTAssertEqual(besselk(Int(Int32.max), 1e12), 0)
@@ -183,6 +203,33 @@ final class ValidInputRegressionTests: XCTestCase {
     assertClose(nearZero.im, -9.189385332046728e-15, "czeta, im")
   }
 
+  /// The sine in the functional equation, next to its zeros at the even integers. mpmath.
+  func testZetaNextToItsZerosOnTheRealAxis() {
+    assertClose(zeta(-2 + 1e-9), -3.0448459610591668e-11, "zeta, next to -2")
+    assertClose(zeta(-100.0000001), -7.0955639385148061e+70, "zeta, next to -100")
+  }
+
+  /// The imaginary part is proportional to Im s there and was lost beside a phase of π. mpmath.
+  func testComplexZetaNextToTheNegativeRealAxis() {
+    let cases: [(s: Complex, value: Complex)] = [
+      (Complex(re: -3, im: 1e-12), Complex(re: 0.0083333333333333333, im: 5.378576357774301e-15)),
+      (Complex(re: -2, im: 1e-9), Complex(re: 3.2881758093712602e-20, im: -3.0448457058393273e-11)),
+      (Complex(re: -0.7, im: 1e-13), Complex(re: -0.14623719172590806, im: -2.6183048810080056e-14)),
+      (Complex(re: -20.5, im: 2e-10), Complex(re: -108.21747505877606, im: 6.0115584594131004e-8)),
+    ]
+    for (s, value) in cases {
+      assertClose(czeta(s).re, value.re, "czeta(\(s)).re")
+      assertClose(czeta(s).im, value.im, "czeta(\(s)).im")
+    }
+  }
+
+  /// The value is about (-6.1e549, 6.0e549).
+  func testComplexZetaBeyondTheRangeOfDouble() {
+    let value = czeta(Complex(re: -400, im: 3))
+    XCTAssertEqual(value.re, -.infinity)
+    XCTAssertEqual(value.im, .infinity)
+  }
+
   // MARK: - Quantiles
 
   func testQuantilesFarBelowOne() {
@@ -218,6 +265,12 @@ final class ValidInputRegressionTests: XCTestCase {
       }
     }
     assertClose(ChiSquaredDistribution(df: 1e16).ppf(0.9), 1.000000018123876e16, relative: 1e-15, "chi2")
+  }
+
+  /// One parameter beside a very large one. mpmath.
+  func testQuantilesWithOneHugeParameter() {
+    assertClose(BetaDistribution(a: 0.05, b: 1e17).ppf(0.50001), 5.5761084169723817e-24, "beta")
+    assertClose(FDistribution(dfn: 0.05, dfd: 1e200).ppf(0.001), 2.2919296209037124e-119, "F")
   }
 
   func testFQuantileWithTwoDenominatorDegreesOfFreedom() {
@@ -358,6 +411,12 @@ final class ValidInputRegressionTests: XCTestCase {
     for z in [Complex(re: .nan, im: 0), Complex(re: .nan, im: 1), Complex(re: 1, im: .nan)] {
       XCTAssertTrue(z.tanh.re.isNaN, "tanh(\(z))")
       XCTAssertTrue(Complex(re: z.im, im: z.re).tan.im.isNaN, "tan")
+    }
+    // As numpy: no part has a value, however large the real part is.
+    for z in [Complex(re: 30, im: .nan), Complex(re: 30, im: .infinity)] {
+      XCTAssertTrue(z.tanh.re.isNaN && z.tanh.im.isNaN, "tanh(\(z))")
+      let t = Complex(re: z.im, im: z.re).tan
+      XCTAssertTrue(t.re.isNaN && t.im.isNaN, "tan")
     }
   }
 

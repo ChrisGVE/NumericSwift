@@ -437,6 +437,8 @@ extension Complex {
     /// sinh and cosh the imaginary part loses them as |a| grows.
     public var tanh: Complex {
         guard !re.isNaN else { return Complex(re: .nan, im: im == 0 ? im : .nan) }
+        // sin and cos have no value there, and only an infinite real part has a limit.
+        guard im.isFinite || re.isInfinite else { return Complex(re: .nan, im: .nan) }
         let sinCos = Darwin.sin(im) * Darwin.cos(im)
         // sinh and cosh overflow above |a| = 710, while the real part is ±1 to the last digit
         // long before, and the imaginary part is 4·sin(b)·cos(b)·e^(-2|a|).
