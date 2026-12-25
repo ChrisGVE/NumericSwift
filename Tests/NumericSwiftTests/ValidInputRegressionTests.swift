@@ -255,4 +255,40 @@ final class ValidInputRegressionTests: XCTestCase {
     XCTAssertNil(NumberTheory.modInverse(2, 4))
     XCTAssertNotNil(NumberTheory.modInverse(.min, .max))
   }
+
+  // MARK: - Complex tangent (reference: numpy.tanh, numpy.tan)
+
+  func testComplexTangentWithLargeArgument() {
+    XCTAssertEqual(Complex(re: 1000, im: 1).tanh, Complex(re: 1, im: 0))
+    XCTAssertEqual(Complex(re: -1000, im: 0).tanh, Complex(re: -1, im: 0))
+    XCTAssertEqual(Complex(re: 1, im: 1000).tan, Complex(re: 0, im: 1))
+    XCTAssertEqual(Complex(re: 1, im: -1000).tan, Complex(re: 0, im: -1))
+    XCTAssertEqual(Complex(re: .infinity, im: .infinity).tanh.re, 1)
+    // The two forms meet at |Re z| = 22.
+    let below = Complex(re: 22, im: 1).tanh
+    let above = Complex(re: 22.0.nextUp, im: 1).tanh
+    XCTAssertEqual((below - above).abs, 0, accuracy: 1e-15)
+    XCTAssertEqual(above.im, below.im, accuracy: abs(below.im) * 1e-12)
+  }
+
+  /// sinh(z) / cosh(z) lost the digits of the imaginary part as |Re z| grew; at 22 + i none was left.
+  func testComplexTangentKeepsTheDigitsOfItsSmallPart() {
+    // mpmath
+    let cases: [(z: Complex, value: Complex)] = [
+      (Complex(re: 0.3, im: 0.4), Complex(re: 0.33825474326547145, im: 0.3811320742724429)),
+      (Complex(re: -5.0, im: 1.0), Complex(re: -1.0000377833796008, im: 8.256719834229595e-05)),
+      (Complex(re: 12.0, im: -1.0), Complex(re: 1.0000000000314202, im: -6.865440254283165e-11)),
+      (Complex(re: 22.0, im: 1.0), Complex(re: 1.0, im: 1.4150727049306623e-19)),
+      (Complex(re: 100.0, im: 3.0), Complex(re: 1.0, im: -7.733642749478173e-88)),
+    ]
+    for (z, value) in cases {
+      let w = z.tanh
+      assertClose(w.re, value.re, relative: 1e-14, "tanh(\(z)).re")
+      assertClose(w.im, value.im, relative: 1e-14, "tanh(\(z)).im")
+      // tan(z) = -i·tanh(iz)
+      let t = Complex(re: z.im, im: -z.re).tan
+      assertClose(t.re, value.im, relative: 1e-14, "tan, re")
+      assertClose(t.im, -value.re, relative: 1e-14, "tan, im")
+    }
+  }
 }

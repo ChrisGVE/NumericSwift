@@ -380,9 +380,10 @@ extension Complex {
         )
     }
 
-    /// Tangent: tan(z) = sin(z) / cos(z)
+    /// Tangent: tan(z) = sin(z) / cos(z), computed as -i·tanh(iz)
     public var tan: Complex {
-        self.sin / self.cos
+        let t = Complex(re: -im, im: re).tanh
+        return Complex(re: t.im, im: -t.re)
     }
 
     /// Inverse sine (arcsine)
@@ -430,9 +431,28 @@ extension Complex {
     }
 
     /// Hyperbolic tangent: tanh(z) = sinh(z) / cosh(z)
+    ///
+    /// Computed for z = a + bi as (sinh(a)cosh(a) + i·sin(b)cos(b)) / (sinh²(a) + cos²(b)).
+    /// Nothing cancels there, so both parts keep their digits; in the quotient of the complex
+    /// sinh and cosh the imaginary part loses them as |a| grows.
     public var tanh: Complex {
-        self.sinh / self.cosh
+        let sinCos = Darwin.sin(im) * Darwin.cos(im)
+        // sinh and cosh overflow above |a| = 710, while the real part is ±1 to the last digit
+        // long before, and the imaginary part is 4·sin(b)·cos(b)·e^(-2|a|).
+        guard Swift.abs(re) <= Self.tanhSaturation else {
+            let decay = Darwin.exp(-Swift.abs(re))
+            let tail = 4 * sinCos * decay * decay
+            // C99 Annex G.6.2.6: ±1 ± 0i at an infinite real part, whatever Im z is.
+            return Complex(re: re < 0 ? -1 : 1, im: re.isInfinite && tail.isNaN ? 0 : tail)
+        }
+        let s = Darwin.sinh(re)
+        let c = Darwin.cos(im)
+        let denominator = s * s + c * c
+        return Complex(re: s * Darwin.cosh(re) / denominator, im: sinCos / denominator)
     }
+
+    /// |Re z| above which 1 - |tanh(z)| is below the resolution of Double.
+    private static let tanhSaturation = 22.0
 
     /// Inverse hyperbolic sine: asinh(z) = log(z + sqrt(z² + 1))
     public var asinh: Complex {
