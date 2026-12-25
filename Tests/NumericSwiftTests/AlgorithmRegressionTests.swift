@@ -86,4 +86,17 @@ final class AlgorithmRegressionTests: XCTestCase {
     XCTAssertEqual(none.axis, Vec3(1, 0, 0))
     XCTAssertEqual(none.angle, 0)
   }
+
+  // MARK: - Quadrature with reversed limits (scipy.integrate.quad)
+
+  func testQuadWithReversedLimits() {
+    let sineSquared: (Double) -> Double = { sin($0) * sin($0) }
+    XCTAssertEqual(quad(sineSquared, 50, 0).value, -25.126591410277438, accuracy: 1e-9)
+    XCTAssertGreaterThanOrEqual(quad(sineSquared, 50, 0).error, 0)
+    XCTAssertEqual(quad({ exp(-$0) }, .infinity, 0).value, -1, accuracy: 1e-9)
+    XCTAssertEqual(quad({ exp($0) }, 0, -.infinity).value, -1, accuracy: 1e-9)
+    XCTAssertEqual(
+      quad({ exp(-$0 * $0) }, .infinity, -.infinity).value, -1.7724538509055159, accuracy: 1e-9)
+    XCTAssertEqual(quad(sineSquared, 2, 2).value, 0)
+  }
 }

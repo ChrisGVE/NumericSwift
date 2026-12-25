@@ -158,8 +158,9 @@ private func gk15(_ f: (Double) -> Double, _ a: Double, _ b: Double) -> (Double,
 ///
 /// - Parameters:
 ///   - f: Function to integrate
-///   - a: Lower limit (can be -∞)
-///   - b: Upper limit (can be +∞)
+///   - a: Lower limit (can be infinite)
+///   - b: Upper limit (can be infinite). When it is below `a`, the result is the negative of
+///     the integral from `b` to `a`.
 ///   - epsabs: Absolute tolerance
 ///   - epsrel: Relative tolerance
 ///   - limit: Maximum number of subdivisions
@@ -172,6 +173,14 @@ public func quad(
   epsrel: Double = quadDefaultEpsRel,
   limit: Int = quadDefaultLimit
 ) -> QuadResult {
+  // The subdivision below and the transformations need the limits in order.
+  if b < a {
+    let ordered = quad(f, b, a, epsabs: epsabs, epsrel: epsrel, limit: limit)
+    return QuadResult(
+      value: -ordered.value, error: ordered.error, neval: ordered.neval,
+      diagnostics: ordered.diagnostics)
+  }
+
   var actualA = a
   var actualB = b
   var fTransformed = f
